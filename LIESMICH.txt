@@ -284,3 +284,26 @@ Tempo
 - Gorch Fock: Rumpf am Bug (und Heck) geglättet. Kielsprung, Breiten und Völligkeit werden jetzt über glatte Kurven
   vorgegeben, alle Spanten haben gleich viele Punkte, an den Enden liegen die Spanten alle 0,8 m – keine Knicke und
   Falten mehr. Verdrängung bei KWL ca. 2.000 t.
+
+Neu: Vorlage IMOCA 60 (Hochsee-Foiler)
+- Rumpf mit Scow-Bug und Kimmkante, Steuerhaus, offenes Cockpit achtern, Schwenkkiel ±38° mit Bombe (Tiefgang 4,50 m),
+  C-Foils (Anstellung einstellbar), Doppelruder mit Pinnen, Flügelmast mit Deflektoren und Läufern, Bugspriet mit
+  aufgerolltem Gennaker, Square-Top-Großsegel mit zwei Reffreihen (bis 35 %), Großschot-Traveller quer durchs Cockpit.
+- Klassenprüfung: Länge 18,28 m, Breite (Rumpf ohne Foils) 5,85 m, Tiefgang 4,50 m, Masthöhe 29 m.
+- Farbdesign: schwarzer Rumpf mit hellblauem und gelbem Feld, weißes Deck und Kajüte mit Solarmodulen, rote Anhänge,
+  Vorsegel mit farbigen Bahnen. Neu für alle Rümpfe: Farbfelder (rumpf.felder, bis 6 Vielecke in der Seitenansicht).
+- IMOCA-Vorsegel J2, J3, FR0 (Code 0) und A3-Gennaker, jedes auf eigener Rollanlage: Regler „… eingerollt“ unter Steuerung.
+  Neu für alle Segel: Feld „rollen“ (Steuerungs-ID) – 0 % = gesetzt, 100 % = aufgerollt um das Vorliek.
+- IMOCA-Rumpf nach einem echten 60'-IMOCA-Linienriss (Kouyoumdjian „Corum“, 1:50) ausgemessen: flacher Rumpf, feiner Bug, max. Breite achtern.
+- Rechnen → Stabilität: GZ-Kurve über der Krängung, aufrichtendes Moment, Kenterwinkel; Schwenkkiel und Wasserballast (Teile mit „ballast“) wirken mit.
+- Kajüte und Heck nach dem RC-Modell der Malizia-Seaexplorer (rc-network.de, Thread „IMOCA mit Foils und Canting Keel“):
+  vorn runde Haube mit dunkelblauen Fenstern und den zwei Bogentüren (Treppen nach unten), dahinter bündig auf gleicher Höhe ein
+  kantiger Aufbau mit Fasen und schräger Rückwand (der Großbaum schwenkt frei darüber); beidseits abgesenkte Cockpit-Gänge, Achterdeck abgesenkt und zum Heck offen.
+  Kajüte flach: 0,72 m über Deck. Fenster an den Seiten und zwei Heckfenster am Aufbau, Dachluken auf der Haube;
+  Solarmodule auf Aufbau, Seitendecks, Heckschultern und dem abgesenkten Achterdeck.
+- Innenausbau nach Innenfotos: Boden 1,15 m unter Deck, Navigations-/Steuerpult mit drei Bildschirmen und Instrumententafel,
+  Schalensitz auf Säule, Grinder-Säule mit Kurbeln, Leinensäcke mit bunten Leinen, zwei Rohrkojen, blauer Sitzsack.
+- Lack: schwarzer Rumpf mit hellblauem Feld, dunklem Zwischenstreifen und gelbem Trapez; Deck weiß mit schwarzer Bugspitze
+  und roter Raute; dunkle Segel, J2 mit farbigen Bahnen. Ohne Sponsoren-Logos, Schriftzüge und Segelnummer.
+- Neu für alle Segel: eigene Farbstreifen je Segel (Feld „streifen“ am Segel, sonst gelten die gemeinsamen Streifen).
+- Neu für alle Projekte: Projekt → „Notizen & Quellen“ (Titel, Link, Text; wird mit dem Projekt gespeichert).
