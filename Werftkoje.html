@@ -236,7 +236,7 @@ button.scanb{border-color:#f2c230;color:#f2c230}.scanb-k{display:none}@media (ma
     <div class="row" id="views">
       <button class="v" data-view="side" aria-pressed="false">Seite</button><button class="v" data-view="bow" aria-pressed="false">Bug</button><button class="v" data-view="stern" aria-pressed="false">Heck</button><button class="v" data-view="top" aria-pressed="false">Oben</button><button class="v" data-view="under" aria-pressed="false">Unterwasser</button><button class="v" data-view="free" aria-pressed="true">Frei</button>
     </div>
-    <div class="row"><button class="v" id="tOrtho" aria-pressed="false" title="Ohne Perspektive, wie eine Bauzeichnung">Parallelansicht</button></div>
+    <div class="row"><button class="v" id="tOrtho" aria-pressed="false" title="Ohne Perspektive, wie eine Bauzeichnung">Parallelansicht</button><button class="v" id="tDach" aria-pressed="false" title="Kajütdach, Aufbauten und Fenster ausblenden, um von oben in den Innenraum zu sehen">Kajütdach aus</button></div>
   </div>
   <div class="grp"><span class="lbl">Lage im Wasser</span>
     <label class="sl" for="lHoehe">Höhe über Wasser <output id="lHoeheO"></output><input type="range" id="lHoehe"></label>
@@ -915,20 +915,22 @@ function tplImoca(){const L=18280,WL=500,M=L/2;
     hinter dem Aufbau ist das Achterdeck abgesenkt und zum Heck offen (seitlich bleiben erhöhte „Schultern“).
     Eingänge: je eine Bogentür in der Rückwand der Haube links und rechts vom Aufbau, Treppen von dort nach vorn unter Deck. */
  const XN=11250,XH=12500,XS=13700,HH=720,HW=1300,PXH=3.2;/* flach: 0,72 m über Deck, innen ist der Boden 1,15 m abgesenkt */
- const XB0=13250,XE=17100,BH=HH,BW=760,BF=150,BR=450,TIEF=320;/* Aufbau bündig mit der Haube (BH = HH), damit der Großbaum frei darüber schwenkt */
+ const XB0=XS-5,XE=17100,BH=HH,BW=760,BF=0,BR=450,TIEF=320;/* Aufbau bündig mit der Haube (BH = HH), damit der Großbaum frei darüber schwenkt */
  const TS=1010,TW=380,TH=520;/* Türen: Mitte ±1,01 m, 0,38 m breit, 0,52 m hoch (über Deck; dahinter geht die Treppe nach unten) */
- const hH=x=>x<=XN?0:x>=XH?HH:HH*Math.pow(ss(XN,XH,x),0.7);
- const hW=x=>{const t=cl((x-XN)/(XH+300-XN),0,1);return HW*(0.4+0.6*Math.sqrt(t));};
+ const FR=450;/* Haubenfront: steil, oben gerundet – trägt die Frontfenster */
+ const hH=x=>x<=XN?0:HH*(0.82*Math.sqrt(cl((x-XN)/FR,0,1))+0.18*ss(XN,XH,x));
+ const hW=x=>{const t=cl((x-XN)/(XH+300-XN),0,1);return HW*(0.58+0.42*Math.sqrt(t));};
  const sePt=(w,h,a,Pq)=>{const c=Math.cos(a),sn=Math.max(0,Math.sin(a));return [w*Math.sign(c)*Math.pow(Math.abs(c),2/Pq),h*Math.pow(sn,2/Pq)];};
  const hoodY=(x,sv)=>{const w=hW(x),h=hH(x),q=cl(Math.abs(sv)/w,0,1);return h*Math.pow(1-Math.pow(q,PXH),1/PXH);};
  /* Dreiecke so drehen, dass die Normale vom Bezugspunkt innen weg zeigt (Netz-Koordinaten x,y,s → Welt s,y,x) */
  const orientiere=(pos,idx,innen)=>{const W=i=>[pos[i*3+2],pos[i*3+1],pos[i*3]];for(let q=0;q<idx.length;q+=3){const A=W(idx[q]),B=W(idx[q+1]),C=W(idx[q+2]),u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],v=[C[0]-A[0],C[1]-A[1],C[2]-A[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
    const m=[(A[0]+B[0]+C[0])/3,(A[1]+B[1]+C[1])/3,(A[2]+B[2]+C[2])/3],r=innen([m[2],m[1],m[0]]),d=[m[0]-r[2],m[1]-r[1],m[2]-r[0]];if(n[0]*d[0]+n[1]*d[1]+n[2]*d[2]<0){const h=idx[q+1];idx[q+1]=idx[q+2];idx[q+2]=h;}}return idx;};
  /* Haube: Querschnitt Superellipse (rund), vorn flach auslaufend; Rückwand mit zwei echten Türöffnungen */
- const haubeNetz=(()=>{const NX=40,M=28,pos=[],idx=[];for(let i=0;i<=NX;i++){const x=XN+(XS-XN)*Math.pow(i/NX,1.15);for(let k=0;k<=M;k++){const [sv,yy]=sePt(hW(x),hH(x),Math.PI*(1-k/M),PXH);pos.push(x-XN,dY(x,sv)-6+yy,sv);}}
+ const haubeNetz=(()=>{const NX=56,M=32,pos=[],idx=[];for(let i=0;i<=NX;i++){const x=XN+(XS-XN)*Math.pow(i/NX,1.9);for(let k=0;k<=M;k++){const [sv,yy]=sePt(hW(x),hH(x),Math.PI*(1-k/M),PXH);pos.push(x-XN,dY(x,sv)-6+yy,sv);}}
    for(let i=0;i<NX;i++)for(let k=0;k<M;k++){const a=i*(M+1)+k,b=a+M+1;idx.push(a,a+1,b,a+1,b+1,b);}
    const last=NX*(M+1),kont=[];for(let k=0;k<=M;k++)kont.push(new THREE.Vector2(pos[(last+k)*3+2],pos[(last+k)*3+1]));
    const loecher=[1,-1].map(sd=>{const o=[],sm=sd*TS,w=TW/2,yb=dY(XS,sm)-6;o.push(new THREE.Vector2(sm-w,yb+10),new THREE.Vector2(sm+w,yb+10));for(let k=0;k<=12;k++){const a=k/12*Math.PI;o.push(new THREE.Vector2(sm+w*Math.cos(a),yb+TH-w+w*Math.sin(a)));}return o;});
+   {const o=[],yb=dY(XS,0)-6;for(const [sv,yy] of [[BW-40,0],[BW-75,0.64*BH],[BW-140,0.84*BH],[BW-300,BH-35],[-(BW-300),BH-35],[-(BW-140),0.84*BH],[-(BW-75),0.64*BH],[-(BW-40),0]])o.push(new THREE.Vector2(sv,yb+Math.max(10,yy)));loecher.push(o.reverse());}/* Durchgang zum Aufbau */
    const tri=THREE.ShapeUtils.triangulateShape(kont,loecher),alle=kont.concat(...loecher),b0=pos.length/3;for(const v of alle)pos.push(XS-XN,v.y,v.x);for(const f of tri)idx.push(b0+f[0],b0+f[2],b0+f[1]);
    for(let q=0;q<idx.length;q+=3){const h=idx[q+1];idx[q+1]=idx[q+2];idx[q+2]=h;}/* Außenseite nach außen */
    return netzKodieren(pos,idx);})();
@@ -937,13 +939,16 @@ function tplImoca(){const L=18280,WL=500,M=L/2;
  const xF=y=>XB0+BF*y/BH,xB=y=>XE-BR*y/BH;
  const aufbauNetz=(()=>{const NX=14,J=AQ.length,pos=[],idx=[];for(let i=0;i<=NX;i++){const t=i/NX;for(const [sv,yy] of AQ){const x=xF(yy)+(xB(yy)-xF(yy))*t;pos.push(x-XB0,dY(x,sv)-6+yy,sv);}}
    for(let i=0;i<NX;i++)for(let j=0;j<J-1;j++){const a=i*J+j,b=a+J;idx.push(a,a+1,b,a+1,b+1,b);}
-   for(const i of [0,NX])for(let j=1;j<J-1;j++)idx.push(i*J,i*J+j,i*J+j+1);
+   for(const i of [NX])for(let j=1;j<J-1;j++)idx.push(i*J,i*J+j,i*J+j+1);/* vorn offen: Durchgang von der Haube in den Aufbau */
    const cx=((XB0+XE)/2)-XB0,cy=dY((XB0+XE)/2,0)+BH*0.45;orientiere(pos,idx,()=>[cx,cy,0]);return netzKodieren(pos,idx);})();
  /* Fenster auf den Flanken der Haube (dunkelblau, der Wölbung folgend) */
- const haubeFenster=(sd,x0,x1,a0,a1)=>{const NI=6,NK=5,pos=[],idx=[];for(let i=0;i<=NI;i++){const x=x0+(x1-x0)*i/NI;for(let k=0;k<=NK;k++){const a=a0+(a1-a0)*k/NK,[sv,yy]=sePt(hW(x)+12,hH(x)+12,sd>0?a:Math.PI-a,PXH);pos.push(x-XN,dY(x,sv)-6+yy,sv);}}
+ const haubeFenster=(sd,x0,x1,a0,a1,off=12)=>{const NI=6,NK=5,pos=[],idx=[];for(let i=0;i<=NI;i++){const x=x0+(x1-x0)*i/NI;for(let k=0;k<=NK;k++){const a=a0+(a1-a0)*k/NK,[sv,yy]=sePt(hW(x)+off,hH(x)+off,sd>0?a:Math.PI-a,PXH);pos.push(x-XN,dY(x,sv)-6+yy,sv);}}
    for(let i=0;i<NI;i++)for(let k=0;k<NK;k++){const a=i*(NK+1)+k,b=a+NK+1;idx.push(a,a+1,b,a+1,b+1,b);}
    orientiere(pos,idx,m=>[m[0],m[1]-400,0]);return netzKodieren(pos,idx);};
- const fensterTeile=[];[1,-1].forEach(sd=>[[11800,12200],[12300,12700],[12800,13150],[13250,13560]].forEach(([x0,x1],k)=>fensterTeile.push(base('netz','Haubenfenster '+(sd>0?'Stb.':'Bb.')+' '+(k+1),{id:'fenster-'+(sd>0?'stb':'bb')+'-'+(k+1),x:XN,y:0,s:0,netz:haubeFenster(sd,x0,x1,0.32,1.0),skala:1,farbe:'#173563',masse:1500}))));
+ const FENSTER=[];[1,-1].forEach(sd=>[[11800,12200],[12300,12700],[12800,13150],[13250,13560]].forEach(([x0,x1],k)=>FENSTER.push({n:'Haubenfenster '+(sd>0?'Stb.':'Bb.')+' '+(k+1),id:'fenster-'+(sd>0?'stb':'bb')+'-'+(k+1),sd,x0,x1,a0:0.32,a1:1.0})));
+ [[0.40,0.95],[1.02,1.52],[1.62,2.12],[2.19,2.74]].forEach(([a0,a1],k)=>FENSTER.push({n:'Frontfenster '+(k+1),id:'ffenster-'+k,sd:1,x0:XN+90,x1:XN+400,a0,a1}));
+ const fensterTeile=FENSTER.map(f=>base('netz',f.n,{id:f.id,x:XN,y:0,s:0,netz:haubeFenster(f.sd,f.x0,f.x1,f.a0,f.a1),skala:1,farbe:'#173563',masse:1500}));
+ const fensterTeileAlt=[];[1,-1].forEach(sd=>[[11800,12200],[12300,12700],[12800,13150],[13250,13560]].forEach(([x0,x1],k)=>fensterTeileAlt.push(base('netz','Haubenfenster '+(sd>0?'Stb.':'Bb.')+' '+(k+1),{id:'fenster-'+(sd>0?'stb':'bb')+'-'+(k+1),x:XN,y:0,s:0,netz:haubeFenster(sd,x0,x1,0.32,1.0),skala:1,farbe:'#173563',masse:1500}))));
  const quad=(name,id,farbe,P4)=>base('platte',name,{id,farbe,masse:3000,pts:P4});
  const deckPlatte=(name,id,x0,x1,s0,s1,farbe)=>quad(name,id,farbe,[[x0,dY(x0,s0)+8,s0],[x1,dY(x1,s0)+8,s0],[x1,dY(x1,s1)+8,s1],[x0,dY(x0,s1)+8,s1]]);
  const solar=[];let n=0;const SOL='#1d3a6e';
@@ -953,37 +958,118 @@ function tplImoca(){const L=18280,WL=500,M=L/2;
   solar.push(deckPlatte('Solarmodul Heckschulter '+(sd>0?'Stb.':'Bb.'),'sol-s'+(++n),16700,17900,sd*1780,sd*2420,SOL));}
  /* abgerundetes Rechteck (u,v) → 3D über eine Abbildung f(u,v) */
  const rundRechteck=(u0,u1,v0,v1,rr,f)=>{const o=[],c=[[u1-rr,v1-rr,0],[u0+rr,v1-rr,90],[u0+rr,v0+rr,180],[u1-rr,v0+rr,270]];for(const [cu,cv,w0] of c)for(let k=0;k<=3;k++){const a=(w0+k*30)*Math.PI/180;o.push(f(cu+rr*Math.cos(a),cv+rr*Math.sin(a)));}return o.map(q=>q.map(Math.round));};
- const seitenWand=(sd,u,v)=>{const yy=v,sv=sd*(BW-40*yy/(0.66*BH)+9);return [u,dY(u,sv)-6+yy,sv];};
- const rueckWand=(u,v)=>{const x=xB(v)+9;return [x,dY(x,u)-6+v,u];};
+ const seitenWand=(sd,u,v,o=9)=>{const yy=v,sv=sd*(BW-40*yy/(0.66*BH)+o);return [u,dY(u,sv)-6+yy,sv];};
+ const rueckWand=(u,v,o=9)=>{const x=xB(v)+o;return [x,dY(x,u)-6+v,u];};
  const aufbauFenster=[];[1,-1].forEach(sd=>[[14250,14950],[15300,16000]].forEach(([x0,x1],k)=>aufbauFenster.push(base('platte','Seitenfenster Aufbau '+(sd>0?'Stb.':'Bb.')+' '+(k+1),{id:'afenster-'+(sd>0?'s':'b')+k,farbe:'#173563',masse:2500,pts:rundRechteck(x0,x1,0.22*BH,0.55*BH,70,(u,v)=>seitenWand(sd,u,v))}))));
  [[-470,-70],[70,470]].forEach(([u0,u1],k)=>aufbauFenster.push(base('platte','Heckfenster Aufbau '+(k+1),{id:'hfenster-'+k,farbe:'#173563',masse:3000,pts:rundRechteck(u0,u1,0.14*BH,0.6*BH,90,rueckWand)})));
  const hT2=(x,sv)=>dY(x,sv)-6+hoodY(x,sv)+16;
  const dachluken=[[12620,13280,90,600],[12620,13280,-600,-90]].map(([x0,x1,a,b2],k)=>base('platte','Dachluke Haube '+(k+1),{id:'dachluke-'+k,farbe:'#16263a',masse:3000,pts:[[x0,hT2(x0,a),a],[x1,hT2(x1,a),a],[x1,hT2(x1,b2),b2],[x0,hT2(x0,b2),b2]].map(q=>q.map(Math.round))}));
- /* Innenausbau nach den Innenfotos: weißer Innenraum, Boden 1,15 m unter Deck, vorn das Navigations-/Steuerpult mit Bildschirmen,
-    davor in der Mitte der Schalensitz auf einer Säule, dahinter die Grinder-Säule, seitlich Leinen-Säcke mit bunten Leinen,
-    achtern zwei Rohrkojen und ein blauer Sitzsack. */
- const IT=1150,fY=x=>dY(x,0)-6-IT;
+ /* Innenausbau nach den Innenfotos (Malizia/IMOCA): heller Innenhimmel, Boden 1,15 m unter Deck. Vorn das Navigations-/Steuerpult
+    mit schräger Bildschirmfront und Instrumentenleiste unter dem Dach, davor das Winschpodest mit vier Trommeln und Leinensäcken,
+    in der Mitte der drehbare Schalensitz, achtern die Grinder-Säule; Haltepfosten mit Instrumenten, bunte Leinenbunde und
+    Kabelstränge am Boden, achtern zwei Rohrkojen mit durchhängender Bespannung, Segelsäcke und ein blauer Sitzsack. */
+ const IT=1150,fY=x=>dY(x,0)-6-IT,dachY=(x,sv)=>dY(x,sv)-6+(x<XS?hoodY(x,sv):BH)-25;
+ /* freie Formen als Netz (absolute Koordinaten x,y,s); beidseitig sichtbar */
+ const frei=(name,id,farbe,x0,gen,ex)=>{const pos=[],idx=[];gen(pos,idx);for(let i=0;i<pos.length;i+=3)pos[i]-=x0;return base('netz',name,Object.assign({id,x:x0,y:0,s:0,netz:netzKodieren(pos.map(v=>Math.round(v*10)/10),idx),skala:1,farbe,farbeInnen:farbe,masse:2000},ex||{}));};
+ const gitter=(pos,idx,NU,NV,f,zu)=>{const b=pos.length/3;for(let i=0;i<=NU;i++)for(let j=0;j<=NV;j++)pos.push(...f(i/NU,j/NV));for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const a=b+i*(NV+1)+j,c=a+NV+1;idx.push(a,a+1,c,a+1,c+1,c);}};
+ const ring=(cx,cy,cs,R,r)=>(pos,idx)=>gitter(pos,idx,28,8,(u,v)=>{const U=u*2*Math.PI,W=v*2*Math.PI,q=R+r*Math.cos(W);return [cx+q*Math.cos(U),cy+r*Math.sin(W),cs+q*Math.sin(U)];});
+ const bund=(name,id,farbe,cx,cy,cs,R)=>frei(name,id,farbe,cx,(pos,idx)=>{for(let k=0;k<4;k++)ring(cx+(k%2?12:-8),cy+12+k*26,cs+(k%2?-10:6),R-k*9,15)(pos,idx);});
+ const kissen=(name,id,farbe,cx,cy,cs,a,b,c,boden)=>frei(name,id,farbe,cx,(pos,idx)=>gitter(pos,idx,18,12,(u,v)=>{const T=v*Math.PI,F=u*2*Math.PI,k=1+0.07*Math.sin(3*F)*Math.sin(2*T);return [cx+a*k*Math.sin(T)*Math.cos(F),Math.max(boden,cy+b*k*Math.cos(T)),cs+c*k*Math.sin(T)*Math.sin(F)];}));
+ /* Schalensitz: U-Querschnitt entlang einer Kurve von der Sitzvorderkante bis zur Kopfstütze, Blick nach vorn */
+ const schale=(xs,ys,name='Schalensitz (drehbar)',id='sitz',farbe='#70767d',lehne=[360,720])=>frei(name,id,farbe,xs,(pos,idx)=>{const A=[xs-250,ys+60],C=[xs+330,ys-50],D=[xs+lehne[0],ys+lehne[1]];
+   gitter(pos,idx,16,12,(t,v)=>{const m=1-t,P=[m*m*A[0]+2*m*t*C[0]+t*t*D[0],m*m*A[1]+2*m*t*C[1]+t*t*D[1]],T=[2*m*(C[0]-A[0])+2*t*(D[0]-C[0]),2*m*(C[1]-A[1])+2*t*(D[1]-C[1])],l=Math.hypot(T[0],T[1]),N=[-T[1]/l,T[0]/l],
+    f=(v-0.5)*Math.PI,w=235+70*t*t,hub=170*(1-Math.cos(f));return [P[0]+N[0]*hub,P[1]+N[1]*hub,w*Math.sin(f)];});});
+ /* Rohrkoje: Rohrrahmen, durchhängende Bespannung, Aufhängeleinen zum Dach */
+ const koje=(sd)=>{const xm=15950,ln=1650,sm=sd*470,bw=430,yk=fY(xm)+430,S=sd>0?'Stb.':'Bb.',k=sd>0?'s':'b',o=[];
+   for(const e of [-1,1])o.push(base('rohr','Kojenrohr längs '+S,{id:'kr-'+k+e,x:xm-ln/2,y:yk,s:sm+e*bw/2,x2:xm+ln/2,y2:yk,s2:sm+e*bw/2,durchm:34,farbe:'#8c9298',masse:2500}),
+     base('rohr','Kojenrohr quer '+S,{id:'kq-'+k+e,x:xm+e*ln/2,y:yk,s:sm-bw/2,x2:xm+e*ln/2,y2:yk,s2:sm+bw/2,durchm:34,farbe:'#8c9298',masse:1200}),
+     base('rohr','Kojenleine '+S,{id:'kl-'+k+e,x:xm+e*ln/2,y:yk,s:sm+sd*bw/2,x2:xm+e*(ln/2-150),y2:dachY(xm,sm)-20,s2:sm+sd*(bw/2-80),durchm:8,farbe:'#2f6f3a',masse:100}));
+   o.push(frei('Kojenbespannung '+S,'kb-'+k,'#5d636a',xm,(pos,idx)=>gitter(pos,idx,12,6,(u,v)=>[xm-ln/2+20+u*(ln-40),yk-75*Math.sin(Math.PI*u)*Math.sin(Math.PI*v)+5,sm-bw/2+15+v*(bw-30)])));return o;};
+ const winsch=(x,y,sv,k)=>[base('rohr','Winschtrommel '+(k+1),{id:'winsch-i'+k,x,y,s:sv,x2:x,y2:y+190,s2:sv,durchm:230,farbe:'#15181b',masse:8000}),base('rohr','Winschkopf '+(k+1),{id:'winschk-i'+k,x,y:y+190,s:sv,x2:x,y2:y+215,s2:sv,durchm:170,farbe:'#3a3f45',masse:1000})];
+ const kabel=(name,id,farbe,P)=>P.slice(1).map((q,k)=>base('rohr',name,{id:id+'-'+k,x:P[k][0],y:P[k][1],s:P[k][2],x2:q[0],y2:q[1],s2:q[2],durchm:16,farbe,masse:200}));
+ const sd=v=>v>0?1:-1;
+ const xP=12150,yP=fY(xP),xW=12820,yW=fY(xW),xS=13420,yS=fY(xS);
  const innen=[
   base('ausschnitt','Innenraum (Boden abgesenkt)',{id:'innenraum',form:'frei',ort:'deck',x:XS,s:0,y:0,laenge:XE-11900,breite:2300,
-   ecken:[[11900-XS,1100],[-20,1100],[-20,700],[XE-80-XS,700],[XE-80-XS,-700],[-20,-700],[-20,-1100],[11900-XS,-1100]],radius:0,tiefe:IT,bodenEben:true,suell:0,dicke:6,doppler:0,deckel:false,eck:0,winkel:0,spiegel:false,seite:'stb',farbe:'#e6e9e9',masse:0}),
-  base('kasten','Navigations- und Steuerpult',{id:'pult',x:12150,y:fY(12150)+430,s:0,laenge:420,breite:1500,hoehe:860,farbe:'#eceeee',masse:40000}),
-  ...[-480,0,480].map((sv,k)=>base('kasten','Bildschirm '+(k+1),{id:'schirm-'+k,x:12375,y:fY(12150)+700,s:sv,laenge:30,breite:400,hoehe:280,farbe:'#0b0f13',masse:3000})),
-  base('kasten','Instrumententafel oben',{id:'tafel',x:12380,y:fY(12150)+1020,s:0,laenge:40,breite:900,hoehe:160,farbe:'#14191e',masse:3000}),
-  base('rohr','Säule Schalensitz',{id:'sitzsaeule',x:13250,y:fY(13250),s:0,x2:13250,y2:fY(13250)+480,s2:0,durchm:110,farbe:'#2b3036',masse:6000}),
-  base('kasten','Schalensitz Sitzfläche',{id:'sitz',x:13230,y:fY(13250)+530,s:0,laenge:520,breite:540,hoehe:90,farbe:'#6b7179',masse:5000}),
-  base('kasten','Schalensitz Lehne',{id:'lehne',x:13510,y:fY(13250)+860,s:0,laenge:110,breite:540,hoehe:640,farbe:'#6b7179',masse:4000}),
-  base('rohr','Grinder-Säule',{id:'grinder',x:12750,y:fY(12750),s:0,x2:12750,y2:fY(12750)+900,s2:0,durchm:220,farbe:'#2b3036',masse:30000}),
-  base('rohr','Grinder-Kurbeln',{id:'kurbel',x:12750,y:fY(12750)+880,s:-260,x2:12750,y2:fY(12750)+880,s2:260,durchm:40,farbe:'#9aa1a6',masse:2000}),
-  ...[1,-1].flatMap(sd=>[base('kasten','Leinensack '+(sd>0?'Stb.':'Bb.'),{id:'leinensack-'+(sd>0?'s':'b'),x:12750,y:fY(12750)+230,s:sd*720,laenge:620,breite:420,hoehe:460,farbe:'#3d4248',masse:4000}),
-   ...['#3f9b48','#e07a22','#c9302c','#e8c21b'].map((c,k)=>base('bombe','Leinenbund '+(k+1)+' '+(sd>0?'Stb.':'Bb.'),{id:'leine-'+(sd>0?'s':'b')+k,x:12550+k*130,y:fY(12750)+470+(k%2)*40,s:sd*(640+(k%2)*130),laenge:120,durchm:260,blei:false,farbe:c,masse:3000}))]),
-  ...[1,-1].flatMap(sd=>[base('kasten','Rohrkoje '+(sd>0?'Stb.':'Bb.')+' (Rahmen)',{id:'koje-r-'+(sd>0?'s':'b'),x:15600,y:fY(15600)+420,s:sd*470,laenge:1900,breite:440,hoehe:40,farbe:'#7c8288',masse:8000}),
-   base('kasten','Rohrkoje '+(sd>0?'Stb.':'Bb.')+' (Bespannung)',{id:'koje-b-'+(sd>0?'s':'b'),x:15600,y:fY(15600)+455,s:sd*470,laenge:1800,breite:400,hoehe:30,farbe:'#9aa0a6',masse:3000})]),
-  base('bombe','Sitzsack (blau)',{id:'sitzsack',x:14200,y:fY(14200)+230,s:-380,laenge:900,durchm:520,blei:false,farbe:'#2747a8',masse:4000})];
+   ecken:[[11900-XS,1100],[-20,1100],[-20,700],[XE-80-XS,700],[XE-80-XS,-700],[-20,-700],[-20,-1100],[11900-XS,-1100]],radius:0,tiefe:IT,bodenEben:true,suell:0,dicke:6,doppler:0,deckel:false,eck:0,winkel:0,spiegel:false,seite:'stb',farbe:'#e3e6e6',masse:0}),
+  quad('Kabinenboden vorn','boden-v','#d3d7d9',[[11920,yP+4,-1080],[XS-30,fY(XS)+4,-1080],[XS-30,fY(XS)+4,1080],[11920,yP+4,1080]]),
+  quad('Kabinenboden achtern','boden-a','#3a3f45',[[XS-30,fY(XS)+4,-680],[XE-100,fY(XE)+4,-680],[XE-100,fY(XE)+4,680],[XS-30,fY(XS)+4,680]]),
+  ...[[13050,-300],[13050,300],[14600,0]].map(([x,sv],k)=>quad('Bodenluke '+(k+1),'bluke-'+k,'#8d9398',[[x-150,fY(x)+7,sv-200],[x+150,fY(x)+7,sv-200],[x+150,fY(x)+7,sv+200],[x-150,fY(x)+7,sv+200]])),
+  /* Navigationspult */
+  base('kasten','Navigationspult (Unterbau)',{id:'pult',x:xP,y:yP+300,s:0,laenge:420,breite:1500,hoehe:600,farbe:'#eceeee',masse:40000}),
+  quad('Pult Bildschirmfront (schräg)','pultfront','#2b3036',[[xP+210,yP+600,-750],[xP+60,yP+1080,-750],[xP+60,yP+1080,750],[xP+210,yP+600,750]]),
+  ...[[-470,0.62],[0,0.66],[470,0.62]].map(([sv,f],k)=>{const w=190,y0=yP+640,y1=yP+1000,xa=xP+200-10,xb=xP+75-10;return quad('Bildschirm '+(k+1),'schirm-'+k,k===1?'#2c4a63':'#0b0f13',[[xa,y0,sv-w],[xb,y1,sv-w],[xb,y1,sv+w],[xa,y0,sv+w]]);}),
+  base('kasten','Tastatur-Ablage',{id:'tastatur',x:xP+300,y:yP+610,s:0,laenge:200,breite:700,hoehe:30,farbe:'#1b1f23',masse:2000}),
+  base('kasten','Instrumentenleiste unter dem Dach',{id:'tafel',x:xP+380,y:dachY(xP+380,0)-110,s:0,laenge:60,breite:1100,hoehe:180,farbe:'#14191e',masse:4000}),
+  ...[-380,-130,130,380].map((sv,k)=>base('kasten','Display '+(k+1),{id:'display-'+k,x:xP+413,y:dachY(xP+380,0)-110,s:sv,laenge:8,breite:200,hoehe:120,farbe:k%2?'#1f3d2e':'#24384d',masse:300})),
+  /* Winschpodest mit vier Trommeln, darunter graue Leinensäcke */
+  base('kasten','Winschpodest',{id:'podest',x:xW,y:yW+290,s:0,laenge:460,breite:1300,hoehe:580,farbe:'#e9ecec',masse:30000}),
+  ...[-480,-160,160,480].flatMap((sv,k)=>winsch(xW,yW+580,sv,k)),
+  ...[-480,-160,160,480].map((sv,k)=>frei('Leinensack '+(k+1),'lsack-'+k,'#4a4f55',xW,(pos,idx)=>gitter(pos,idx,6,6,(u,v)=>[xW+235+40*Math.sin(Math.PI*v)*(0.6+0.4*u),yW+540-u*380,sv-150+v*300+(u*u*20)*Math.sin(Math.PI*v)]))),
+  /* Schalensitz auf Drehsäule */
+  base('rohr','Drehsäule Schalensitz',{id:'sitzsaeule',x:xS+80,y:yS,s:0,x2:xS+80,y2:yS+470,s2:0,durchm:120,farbe:'#2b3036',masse:6000}),
+  base('rohr','Sitzfuß',{id:'sitzfuss',x:xS+80,y:yS,s:0,x2:xS+80,y2:yS+30,s2:0,durchm:420,farbe:'#2b3036',masse:4000}),
+  schale(xS,yS+480),
+  /* Grinder-Säule achtern mit Kurbeln */
+  base('rohr','Grinder-Säule',{id:'grinder',x:14050,y:fY(14050),s:0,x2:14050,y2:fY(14050)+880,s2:0,durchm:200,farbe:'#2b3036',masse:30000}),
+  base('kasten','Grinder-Getriebe',{id:'getriebe',x:14050,y:fY(14050)+920,s:0,laenge:220,breite:260,hoehe:120,farbe:'#1b1f23',masse:6000}),
+  ...[1,-1].flatMap(sd=>[base('rohr','Grinder-Kurbelarm',{id:'karm-'+sd,x:14050,y:fY(14050)+920,s:sd*130,x2:14050-60,y2:fY(14050)+920+sd*170,s2:sd*150,durchm:40,farbe:'#9aa1a6',masse:800}),
+   base('rohr','Grinder-Griff',{id:'kgriff-'+sd,x:14050-60,y:fY(14050)+920+sd*170,s:sd*150,x2:14050-60,y2:fY(14050)+920+sd*170,s2:sd*270,durchm:45,farbe:'#1b1f23',masse:300})]),
+  /* Haltepfosten mit Instrumentenkästen */
+  ...[1,-1].flatMap(sd=>[base('rohr','Haltepfosten '+(sd>0?'Stb.':'Bb.'),{id:'pfosten-'+sd,x:13600,y:fY(13600),s:sd*640,x2:13600,y2:dachY(13600,sd*640),s2:sd*640,durchm:55,farbe:'#1b1f23',masse:3000}),
+   base('kasten','Instrumentenkasten '+(sd>0?'Stb.':'Bb.'),{id:'ikasten-'+sd,x:13560,y:fY(13600)+1300,s:sd*640,laenge:90,breite:200,hoehe:300,farbe:sd>0?'#7a5a3c':'#2b3036',masse:2000})]),
+  /* bunte Leinenbunde und Kabelstränge */
+  bund('Leinenbund grün','bund-0','#3f9b48',12520,yP,880,190),bund('Leinenbund orange','bund-1','#e07a22',12520,yP,-880,190),
+  bund('Leinenbund rot','bund-2','#c9302c',13250,yS,-560,160),bund('Leinenbund gelb','bund-3','#e8c21b',13250,yS,560,160),
+  bund('Leinenbund rot (Podest)','bund-4','#b8322e',xW,yW+800,0,120),bund('Leinenbund grün (Pfosten)','bund-5','#2f8f5a',13560,fY(13600)+900,640,140),
+  ...kabel('Kabelstrang gelb','kab-g','#d9b81c',[[xP+200,yP+520,-300],[xP+260,yP+20,-280],[13300,yS+20,-200],[14000,fY(14000)+20,-120]]),
+  ...kabel('Kabelstrang orange','kab-o','#d8742a',[[xP+200,yP+520,250],[xP+280,yP+20,300],[13200,yS+20,420],[13600,fY(13600)+20,640]]),
+  ...kabel('Kabelstrang rot','kab-r','#b8322e',[[xP+200,yP+520,0],[xP+300,yP+15,40],[xS-200,yS+15,120]]),
+  /* achtern: Rohrkojen, Segelsäcke, blauer Sitzsack */
+  ...koje(1),...koje(-1),
+  kissen('Segelsack','segelsack-1','#9aa0a6',16550,fY(16550)+190,-380,520,210,260,fY(16550)+4),
+  kissen('Segelsack','segelsack-2','#7f868d',16600,fY(16600)+170,380,480,190,240,fY(16600)+4),
+  kissen('Schlafsack (blau) auf der Koje','sitzsack','#2747a8',15700,fY(15950)+430+40,470,640,95,175,fY(15950)+300),
+  /* blauer Wachsitz achtern auf Rohrgestell, stark zurückgelehnt (Foto 1) */
+  ...(()=>{const xb=14560,yb=fY(xb)+420,o=[schale(xb,yb,'Wachsitz (blau, zurückgelehnt)','wachsitz','#2456c6',[620,560])];
+   for(const [dx,sv] of [[-200,-230],[-200,230],[280,-230],[280,230]])o.push(base('rohr','Gestell Wachsitz',{id:'wg-'+dx+'-'+sv,x:xb+dx,y:fY(xb),s:sv,x2:xb+dx,y2:yb+20,s2:sv,durchm:32,farbe:'#8c9298',masse:800}));
+   for(const sv of [-230,230])o.push(base('rohr','Gestell Wachsitz längs',{id:'wgl-'+sv,x:xb-200,y:yb+20,s:sv,x2:xb+280,y2:yb+20,s2:sv,durchm:32,farbe:'#8c9298',masse:600}));
+   o.push(base('rohr','Haltestange Wachsitz',{id:'wgh',x:xb+500,y:fY(xb),s:-330,x2:xb+500,y2:dachY(xb+500,-330),s2:-330,durchm:40,farbe:'#1b1f23',masse:900}));return o;})(),
+  /* Fenster von innen: helle Scheiben mit dunklem Rahmen */
+  ...FENSTER.flatMap(f=>[base('netz',f.n+' Rahmen innen',{id:f.id+'-ri',x:XN,y:0,s:0,netz:haubeFenster(f.sd,f.x0-45,f.x1+45,f.a0-0.05,f.a1+0.05,-20),skala:1,farbe:'#2b3036',farbeInnen:'#2b3036',masse:300}),
+   base('netz',f.n+' Scheibe innen',{id:f.id+'-si',x:XN,y:0,s:0,netz:haubeFenster(f.sd,f.x0,f.x1,f.a0,f.a1,-27),skala:1,farbe:'#e4f1f9',farbeInnen:'#e4f1f9',masse:300})]),
+  ...[1,-1].flatMap(sd=>[[14250,14950],[15300,16000]].flatMap(([x0,x1],k)=>[base('platte','Seitenfenster Aufbau innen Rahmen',{id:'afr-'+sd+k,farbe:'#2b3036',masse:200,pts:rundRechteck(x0-40,x1+40,0.22*BH-40,0.55*BH+40,90,(u,v)=>seitenWand(sd,u,v,-7))}),
+   base('platte','Seitenfenster Aufbau innen',{id:'afs-'+sd+k,farbe:'#e4f1f9',masse:200,pts:rundRechteck(x0,x1,0.22*BH,0.55*BH,70,(u,v)=>seitenWand(sd,u,v,-13))})])),
+  ...[[-470,-70],[70,470]].flatMap(([u0,u1],k)=>[base('platte','Heckfenster innen Rahmen',{id:'hfr-'+k,farbe:'#2b3036',masse:200,pts:rundRechteck(u0-40,u1+40,0.14*BH-40,0.6*BH+40,110,(u,v)=>rueckWand(u,v,-7))}),
+   base('platte','Heckfenster innen',{id:'hfs-'+k,farbe:'#e4f1f9',masse:200,pts:rundRechteck(u0,u1,0.14*BH,0.6*BH,90,(u,v)=>rueckWand(u,v,-13))})]),
+  ...[[12620,13280,90,600],[12620,13280,-600,-90]].flatMap(([x0,x1,a,b2],k)=>{const yi=(x,sv,d)=>dY(x,sv)-6+hoodY(x,sv)-d,Q=(e,d)=>[[x0-e,yi(x0-e,a-e,d),a-e],[x1+e,yi(x1+e,a-e,d),a-e],[x1+e,yi(x1+e,b2+e,d),b2+e],[x0-e,yi(x0-e,b2+e,d),b2+e]].map(q=>q.map(Math.round));
+   return [quad('Dachluke innen Rahmen','dlr-'+k,'#2b3036',Q(45,30)),quad('Dachluke innen','dls-'+k,'#e4f1f9',Q(0,38))];}),
+  /* Türrahmen innen (holzbraun wie auf dem Foto) */
+  ...[1,-1].map(sd=>frei('Türrahmen innen '+(sd>0?'Stb.':'Bb.'),'trahmen-'+sd,'#8a6a48',XS-14,(pos,idx)=>{const sm=sd*TS,w=TW/2,yb=dY(XS,sm)-6,B=60,umr=(e)=>{const o=[[sm-w-e,yb+10],[sm+w+e,yb+10]];for(let k=0;k<=12;k++){const a=k/12*Math.PI;o.push([sm+(w+e)*Math.cos(a),yb+TH-w+(w+e)*Math.sin(a)]);}return o;};
+   const ai=umr(B),ii=umr(0);const b=pos.length/3;for(let k=0;k<ai.length;k++){pos.push(XS-14,ai[k][1],ai[k][0],XS-14,ii[k][1],ii[k][0]);}for(let k=0;k<ai.length-1;k++){const q=b+2*k;idx.push(q,q+1,q+2,q+1,q+3,q+2);}})),
+  /* Steuerrad am Pult */
+  frei('Steuerrad','rad','#15181b',xP+320,(pos,idx)=>{const cx=xP+320,cy=yP+820;gitter(pos,idx,32,8,(u,v)=>{const U=u*2*Math.PI,W=v*2*Math.PI,q=170+16*Math.cos(W);return [cx+16*Math.sin(W),cy+q*Math.cos(U),q*Math.sin(U)];});}),
+  base('rohr','Steuerrad-Nabe',{id:'radnabe',x:xP+200,y:yP+820,s:0,x2:xP+330,y2:yP+820,s2:0,durchm:60,farbe:'#2b3036',masse:800}),
+  ...[0,1,2].map(k=>{const a=k*2*Math.PI/3;return base('rohr','Steuerrad-Speiche',{id:'radsp-'+k,x:xP+325,y:yP+820,s:0,x2:xP+325,y2:yP+820+165*Math.cos(a),s2:165*Math.sin(a),durchm:22,farbe:'#2b3036',masse:200});}),
+  /* Leinen an der Wand aufgehängt (Foto 3) */
+  ...[[12150,1060,'#2f8f5a'],[12450,1060,'#b8322e'],[12150,-1060,'#d8742a'],[12450,-1060,'#2a6fb5']].flatMap(([x,sv,c],k)=>{const sd=Math.sign(sv),cy=fY(x)+1150;return [
+   base('rohr','Wandhaken',{id:'haken-'+k,x,y:cy+280,s:sv,x2:x,y2:cy+280,s2:sv-sd*90,durchm:20,farbe:'#9aa1a6',masse:50}),
+   frei('Leinenbund an der Wand','wbund-'+k,c,x,(pos,idx)=>{for(let j=0;j<3;j++)gitter(pos,idx,28,6,(u,v)=>{const U=u*2*Math.PI,W=v*2*Math.PI,q=150-j*12+13*Math.cos(W);return [x+q*Math.cos(U)*0.8,cy+40+q*Math.sin(U)*1.6,sv-sd*(40+j*24)+13*Math.sin(W)];});})];}),
+  /* Schoten von den Winschen über den Boden nach achtern */
+  ...[-480,-160,160,480].flatMap((sv,k)=>kabel('Schot '+(k+1),'schot-'+k,['#d9b81c','#3f9b48','#d8742a','#c9302c'][k],[[xW,yW+640,sv+(sv>0?-120:120)],[xW+260,yW+20,sv*0.9],[XS-120,fY(XS)+20,sv*0.7+(sv>0?260:-260)],[XS-40,dY(XS,sd(sv)*TS)-6+40,sd(sv)*(TS-90)]])),
+  /* Ablagenetze an den Wänden über den Kojen (dunkler Stoff, grüne Gummileinen) */
+  ...[1,-1].flatMap(sd=>[[15150,15850],[16000,16700]].flatMap(([x0,x1],k)=>{const sw=sd*686,y0=fY(x0)+640,y1=fY(x0)+1060,id='netz-'+(sd>0?'s':'b')+k;
+   return [frei('Ablagenetz '+(sd>0?'Stb.':'Bb.')+' '+(k+1),id,'#1e2226',x0,(pos,idx)=>gitter(pos,idx,8,5,(u,v)=>[x0+u*(x1-x0),y0+v*(y1-y0),sw-sd*(70*Math.sin(Math.PI*u)*Math.sin(Math.PI*v*0.9))])),
+    ...[0.35,0.7].map((f,j)=>base('rohr','Gummileine',{id:id+'-g'+j,x:x0,y:y0+f*(y1-y0),s:sw-sd*74,x2:x1,y2:y0+f*(y1-y0),s2:sw-sd*74,durchm:12,farbe:'#3fae4f',masse:50}))];})),
+  /* dunkles Stoffdach unter der Decke im Achteraufbau (Foto 1) */
+  frei('Stoffdach (dunkel, durchhängend)','stoffdach','#24282d',14750,(pos,idx)=>gitter(pos,idx,14,8,(u,v)=>{const x=14750+u*2100,sv=-600+v*1200;return [x,dachY(x,sv)-45-110*Math.sin(Math.PI*v)*(0.6+0.4*Math.sin(Math.PI*u)),sv];})),
+  /* Haltestangen unter dem Dach */
+  ...[1,-1].flatMap(sd=>kabel('Haltestange Dach','hgriff-'+sd,'#1b1f23',[[12050,dachY(12050,sd*480)-70,sd*480],[13000,dachY(13000,sd*480)-70,sd*480],[13650,dachY(13650,sd*480)-70,sd*480],[13700,dachY(13700,sd*440)-70,sd*440],[16800,dachY(16800,sd*440)-70,sd*440]]))];
  for(const [a,b2] of [[-700,-90],[90,700]]){const z=(x,sv)=>dY(x,sv)-TIEF+8;solar.push(quad('Solarmodul Achterdeck (abgesenkt)','sol-a'+(++n),SOL,[[17260,z(17260,a),a],[17560,z(17560,a),a],[17560,z(17560,b2),b2],[17260,z(17260,b2),b2]]));}
  const teile=[
   /* --- Kajüte --- */
-  base('netz','Kajüte Haube vorn (rund, mit Türen)',{id:'doghouse',x:XN,y:0,s:0,netz:haubeNetz,skala:1,farbe:'#f4f5f4',farbeInnen:'#2b3036',masse:300000}),
-  base('netz','Kajüte Aufbau achtern (kantig, Fase, schräge Rückwand)',{id:'doghouse-achter',x:XB0,y:0,s:0,netz:aufbauNetz,skala:1,farbe:'#f4f5f4',masse:220000}),
+  base('netz','Kajüte Haube vorn (rund, mit Türen)',{id:'doghouse',x:XN,y:0,s:0,netz:haubeNetz,skala:1,farbe:'#f4f5f4',farbeInnen:'#d9dddf',masse:300000}),
+  base('netz','Kajüte Aufbau achtern (kantig, Fase, schräge Rückwand)',{id:'doghouse-achter',x:XB0,y:0,s:0,netz:aufbauNetz,skala:1,farbe:'#f4f5f4',farbeInnen:'#d9dddf',masse:220000}),
   /* abgesenkte Cockpit-Gänge links/rechts vom Aufbau, dahinter offenes Achterdeck bis zum Spiegel */
   base('ausschnitt','Cockpit-Gänge & offenes Achterdeck (abgesenkt)',{id:'cockpit',form:'frei',ort:'deck',x:XS,s:0,y:0,laenge:L-XS,breite:3400,
    ecken:[[0,800],[0,1520],[XE-XS,1560],[L-XS,1700],[L-XS,-1700],[XE-XS,-1560],[0,-1520],[0,-800],[XE+120-XS,-800],[XE+120-XS,800]],radius:0,tiefe:TIEF,bodenEben:true,suell:0,dicke:6,doppler:0,deckel:false,eck:0,winkel:0,spiegel:false,seite:'stb',farbe:'#e9eceb',masse:0}),
@@ -1063,6 +1149,8 @@ function tplImoca(){const L=18280,WL=500,M=L/2;
  const segelDesign={streifen:[{y0:21500,breite:1700,winkel:-14,farbe:'#2f9b4a'},{y0:16500,breite:4200,winkel:-14,farbe:'#d8342c'},{y0:11200,breite:3000,winkel:-14,farbe:'#e8552d'},{y0:5200,breite:4600,winkel:-14,farbe:'#2f9bd6'}]};
  const notizen=[{titel:'RC-Modell Malizia-Seaexplorer (rc-network.de)',link:'https://www.rc-network.de/threads/imoca-mit-foils-und-canting-keel.11915661/',text:'Forumsthread „IMOCA mit Foils und Canting Keel“ (swiftsoarer). Ab Seite 6 der Bau eines realistischen RC-Modells der Malizia-Seaexplorer: Haube mit Fenstern, kantiger Achteraufbau, abgesenkte Cockpit-Gänge, offenes Heck, Solarzellen und Lackierung – Vorlage für Kajüte, Heck und Farbdesign dieser Vorlage. Seite 1: eigener IMOCA des Autors, ca. 1 m lang, Mast ca. 1,5 m, gesamt ca. 2,8 kg, Kiel 1,2 kg, Segelfläche ca. 0,6 m², Schwenkkiel und Foils.'},
   {titel:'Rumpflinien',link:'',text:'Linienriss eines 60-Fuß-IMOCA (Corum 2020, 1:50) ausgemessen und auf 18,28 m skaliert; Stabilität nach IMOCA-Regel (Kenterwinkel ≥ 110°).'}];
+ /* Teile, die der Schalter „Kajütdach aus“ ausblendet */
+ teile.forEach(t=>{if(/^(doghouse|fenster-|ffenster-|afenster-|hfenster-|dachluke-|kuppel$|sol-d|afr-|afs-|hfr-|hfs-|dlr-|dls-|stoffdach)/.test(t.id))t.dach=true;});
  return{v:1,name:'IMOCA 60',klasse:'imoca',notizen,farbwahl,segelDesign,rumpf:R,lage:{hoehe:0,kraengung:0,trimm:0,hMin:-1500,hMax:3000},
   steuer:[{id:'ruder',name:'Ruder (Doppelruder)',min:-35,max:35,wert:0,einheit:'°'},{id:'schot',name:'Schot (Segelwinkel)',min:0,max:80,wert:12,einheit:'°'},
    {id:'kiel',name:'Schwenkkiel (Neigung)',min:-38,max:38,wert:0,einheit:'°'},{id:'foil',name:'Foil-Anstellung (Rake)',min:-6,max:6,wert:0,einheit:'°'},
@@ -1396,6 +1484,11 @@ const hullBot=new THREE.Color('#b5402c'),hullIn=new THREE.Color('#ffffff'),hullI
 const ZS={a:[0,1,2,3].map(()=>new THREE.Vector4()),b:[0,1,2,3].map(()=>new THREE.Vector4()),c:[0,1,2,3].map(()=>new THREE.Color()),L:{value:1},bt:{value:1},
  fp:Array.from({length:48},()=>new THREE.Vector2()),fi:Array.from({length:6},()=>new THREE.Vector4()),fc:Array.from({length:6},()=>new THREE.Color())};
 const hullMatC=hullMat.clone();hullMatC.onBeforeCompile=sh=>{sh.uniforms.uBot={value:hullBot};sh.uniforms.uIn={value:hullIn};sh.uniforms.uInOn=hullInOn;sh.uniforms.uZA={value:ZS.a};sh.uniforms.uZB={value:ZS.b};sh.uniforms.uZC={value:ZS.c};sh.uniforms.uZL=ZS.L;sh.uniforms.uBT=ZS.bt;sh.uniforms.uFP={value:ZS.fp};sh.uniforms.uFI={value:ZS.fi};sh.uniforms.uFC={value:ZS.fc};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vWy;varying float vWz;varying float vWx;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWy=position.y;vWz=position.z;vWx=position.x;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vWy;varying float vWz;varying float vWx;\nuniform vec2 uFP[48];uniform vec4 uFI[6];uniform vec3 uFC[6];\nuniform vec3 uBot;uniform vec3 uIn;uniform float uInOn;uniform vec4 uZA[4];uniform vec4 uZB[4];uniform vec3 uZC[4];uniform float uZL;uniform float uBT;').replace('#include <color_fragment>','#include <color_fragment>\nif(uInOn>0.5&&!gl_FrontFacing)diffuseColor.rgb=uIn;else{if(vWy<-0.002)diffuseColor.rgb=uBot;else if(uBT>0.5&&vWy<0.032)diffuseColor.rgb=vec3(0.93);float X=vWz*1000.0+uZL*500.0,Y=vWy*1000.0;for(int i=0;i<4;i++){vec4 a=uZA[i];vec4 b=uZB[i];if(b.w<0.5)continue;float t=(X-a.x)/max(1.0,a.y-a.x);if(t<0.0||t>1.0)continue;float yc=b.x*(1.0-t)*(1.0-2.0*t)+b.y*4.0*t*(1.0-t)+b.z*t*(2.0*t-1.0);float d=mix(a.z,a.w,t)*0.5;if(abs(Y-yc)<=d)diffuseColor.rgb=uZC[i];}for(int i=0;i<6;i++){vec4 f=uFI[i];if(f.x<0.5)continue;if(f.y>0.5&&vWx<0.0)continue;if(f.y<-0.5&&vWx>0.0)continue;if(Y<f.z)continue;bool ins=false;for(int j=0;j<8;j++){if(float(j)>=f.x)break;vec2 a=uFP[i*8+j];vec2 b=(float(j+1)<f.x)?uFP[i*8+j+1]:uFP[i*8];if(((a.y>Y)!=(b.y>Y))&&(X<(b.x-a.x)*(Y-a.y)/(b.y-a.y+1e-6)+a.x))ins=!ins;}if(ins)diffuseColor.rgb=uFC[i];}}');};
+/* Farbe eines Rumpfpunkts (Geometrie-Koordinaten in m) wie im Rumpf-Shader – für den GLB-Export */
+function rumpfFarbeBei(px,py,pz,basis){const c=new THREE.Color().copy(basis);if(py<-0.002)return c.copy(hullBot);if(ZS.bt.value>0.5&&py<0.032)c.setRGB(0.93,0.93,0.93);const X=pz*1000+ZS.L.value*500,Y=py*1000;
+ for(let i=0;i<4;i++){const a=ZS.a[i],b=ZS.b[i];if(b.w<0.5)continue;const t=(X-a.x)/Math.max(1,a.y-a.x);if(t<0||t>1)continue;const yc=b.x*(1-t)*(1-2*t)+b.y*4*t*(1-t)+b.z*t*(2*t-1),d=(a.z+(a.w-a.z)*t)*0.5;if(Math.abs(Y-yc)<=d)c.copy(ZS.c[i]);}
+ for(let i=0;i<6;i++){const f=ZS.fi[i];if(f.x<0.5)continue;if(f.y>0.5&&px<0)continue;if(f.y<-0.5&&px>0)continue;if(Y<f.z)continue;let ins=false;for(let j=0;j<f.x;j++){const A=ZS.fp[i*8+j],B=(j+1<f.x)?ZS.fp[i*8+j+1]:ZS.fp[i*8];if(((A.y>Y)!==(B.y>Y))&&(X<(B.x-A.x)*(Y-A.y)/(B.y-A.y+1e-6)+A.x))ins=!ins;}if(ins)c.copy(ZS.fc[i]);}return c;}
+hullMatC.userData.glbFarbe=(x,y,z)=>rumpfFarbeBei(x,y,z,hullMatC.color);
 function zierUpdate(){const FE=(Array.isArray(P.rumpf.felder)?P.rumpf.felder:[]).slice(0,6);for(let i=0;i<6;i++){const f=FE[i],pts=f&&Array.isArray(f.pts)?f.pts.slice(0,8):[];if(pts.length<3){ZS.fi[i].set(0,0,0,0);continue;}pts.forEach((q,j)=>ZS.fp[i*8+j].set(+q[0]||0,+q[1]||0));ZS.fi[i].set(pts.length,f.seite==='stb'?1:f.seite==='bb'?-1:0,f.abWL===false?-1e9:-2,0);ZS.fc[i].set(f.farbe||'#e30b1c');}
  const L=P.rumpf.L,S=(P.rumpf.streifen||[]).slice(0,4);ZS.L.value=L/1000;ZS.bt.value=P.rumpf.farbeUnten?1:0;for(let i=0;i<4;i++){const z=S[i];if(!z){ZS.b[i].set(0,0,0,0);continue;}const x0=+z.x0||0,x1=+z.x1||L,xm=(x0+x1)/2;let y0=+z.y0,ym=z.ym==null?(y0+(+z.y1))/2:+z.ym,y1=+z.y1;if(z.abDeck!=null&&z.abDeck!==''){const a=+z.abDeck;y0=deckY(x0,0)-a;ym=deckY(xm,0)-a;y1=deckY(x1,0)-a;}ZS.a[i].set(x0,x1,Math.max(0.5,+z.d0||10),Math.max(0.5,z.d1==null?(+z.d0||10):+z.d1));ZS.b[i].set(y0,ym,y1,1);ZS.c[i].set(z.farbe||'#e30b1c');}}
 const deckMat=new THREE.MeshStandardMaterial({color:'#dfe3e5',roughness:0.6,side:THREE.DoubleSide});
@@ -1420,7 +1513,7 @@ function sailStreifenMat(p){const D=P.segelDesign||{};if(p.streifenAus)return nu
  const cols=SS.slice(0,4).map(z=>new THREE.Color(z.farbe||D.farbe||'#e30b1c'));while(cols.length<4)cols.push(new THREE.Color(0,0,0));
  const tf=new THREE.Vector4(+p.x||0,+p.y||0,sn,c),gTmp=segelGeo(p),pa=gTmp.attributes.position.array,ia=gTmp.index.array,A0=[pa[ia[0]*3],pa[ia[0]*3+1],pa[ia[0]*3+2]],B0=[pa[ia[1]*3]-A0[0],pa[ia[1]*3+1]-A0[1],pa[ia[1]*3+2]-A0[2]],C0=[pa[ia[2]*3]-A0[0],pa[ia[2]*3+1]-A0[1],pa[ia[2]*3+2]-A0[2]],nx=B0[1]*C0[2]-B0[2]*C0[1];gTmp.dispose();const frontStb=nx>=0?1:0;
  m.onBeforeCompile=sh=>{sh.uniforms.uSB={value:bands};sh.uniforms.uSC={value:cols};sh.uniforms.uTF={value:tf};sh.uniforms.uTB={value:SDT.box};sh.uniforms.uTP={value:SDT.tex[0]};sh.uniforms.uTS={value:SDT.tex[1]};sh.uniforms.uTOn={value:hatT?1:0};sh.uniforms.uFS={value:frontStb};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=position;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;uniform vec4 uSB[4];uniform vec3 uSC[4];uniform vec4 uTF;uniform vec4 uTB;uniform sampler2D uTP;uniform sampler2D uTS;uniform float uTOn;uniform float uFS;').replace('#include <color_fragment>','#include <color_fragment>\nfor(int i=0;i<4;i++){vec4 b=uSB[i];if(b.w<0.0)continue;float q=b.x*vSP.y*1000.0+b.y*vSP.z*1000.0+b.z;if(q>=0.0&&q<=b.w)diffuseColor.rgb=uSC[i];}\nif(uTOn>0.5){float WX=uTF.x+(vSP.y*uTF.z+vSP.z*uTF.w)*1000.0,WY=uTF.y+(vSP.y*uTF.w-vSP.z*uTF.z)*1000.0;vec2 tu=vec2((WX-uTB.x)/uTB.z,(WY-uTB.y)/uTB.w);if(tu.x>=0.0&&tu.x<=1.0&&tu.y>=0.0&&tu.y<=1.0){bool stb=(gl_FrontFacing?1.0:0.0)==uFS;vec4 tc=stb?texture2D(uTS,vec2(tu.x,tu.y)):texture2D(uTP,vec2(tu.x,tu.y));diffuseColor.rgb=mix(diffuseColor.rgb,tc.rgb,tc.a);}}');};SEGEL_ST_MATS.push(m);return m;}
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;uniform vec4 uSB[4];uniform vec3 uSC[4];uniform vec4 uTF;uniform vec4 uTB;uniform sampler2D uTP;uniform sampler2D uTS;uniform float uTOn;uniform float uFS;').replace('#include <color_fragment>','#include <color_fragment>\nfor(int i=0;i<4;i++){vec4 b=uSB[i];if(b.w<0.0)continue;float q=b.x*vSP.y*1000.0+b.y*vSP.z*1000.0+b.z;if(q>=0.0&&q<=b.w)diffuseColor.rgb=uSC[i];}\nif(uTOn>0.5){float WX=uTF.x+(vSP.y*uTF.z+vSP.z*uTF.w)*1000.0,WY=uTF.y+(vSP.y*uTF.w-vSP.z*uTF.z)*1000.0;vec2 tu=vec2((WX-uTB.x)/uTB.z,(WY-uTB.y)/uTB.w);if(tu.x>=0.0&&tu.x<=1.0&&tu.y>=0.0&&tu.y<=1.0){bool stb=(gl_FrontFacing?1.0:0.0)==uFS;vec4 tc=stb?texture2D(uTS,vec2(tu.x,tu.y)):texture2D(uTP,vec2(tu.x,tu.y));diffuseColor.rgb=mix(diffuseColor.rgb,tc.rgb,tc.a);}}');};m.userData.glbFarbe=(x,y,z)=>{const col=new THREE.Color().copy(m.color);for(let i=0;i<4;i++){const b=bands[i];if(b.w<0)continue;const q=b.x*y*1000+b.y*z*1000+b.z;if(q>=0&&q<=b.w)col.copy(cols[i]);}return col;};SEGEL_ST_MATS.push(m);return m;}
 function sailMat(c){return SAILM[c]||(SAILM[c]=new THREE.MeshStandardMaterial({color:c,map:battenTex,roughness:0.6,side:THREE.DoubleSide,transparent:true,opacity:0.9}));}
 const linkMatSeil=new THREE.LineDashedMaterial({color:0xe8553f,dashSize:0.02,gapSize:0.012,depthTest:false,transparent:true});
 const linkMatStange=new THREE.MeshBasicMaterial({color:0xff7a55,depthTest:false,transparent:true,opacity:0.95});
@@ -1767,9 +1860,9 @@ function updDims(){const key=[M.loa,M.breite,M.tiefgang,M.hoehe].map(Math.round)
 /* ================= Anzeige-Schalter ================= */
 const isOn=id=>$(id).getAttribute('aria-pressed')==='true';
 let lastSee=null;
-function applyToggles(){const fl=flipped();for(const id in built)built[id].g.visible=!fl&&!built[id].p.aus&&(built[id].p.typ!=='segel'||isOn('tSail'));if(linkGrp&&fl)linkGrp.visible=false;if(fl)water.visible=false;const nb=!!P.rumpf.scanLeer;/* Scan-Projekt ohne Rumpf: keine Rumpflinien, Maße, Schwerpunkte, kein Wasser */if(lineGrp)lineGrp.visible=isOn('tLines')&&!nb;if(stGrp)stGrp.visible=isOn('tLines')&&!nb;const see=isOn('tSee');if(see!==lastSee){lastSee=see;for(const m of [hullMat,deckMat]){m.transparent=see;m.opacity=see?0.28:1;m.depthWrite=!see;m.needsUpdate=true;}}if(linkGrp)linkGrp.visible=isOn('tMech')&&!fl;water.visible=isOn('tWater')&&!fl&&!nb;if(dimGrp)dimGrp.visible=isOn('tDims')&&!nb;if(markGrp)markGrp.visible=isOn('tMark')&&!nb;if(stGrp)stGrp.traverse(o=>{if(o.userData&&o.userData.beschr)o.visible=isOn('tMark')&&!nb;});if(grid)grid.visible=isOn('tGrid');if(scanGrp)scanGrp.visible=isOn('tScan');}
+function applyToggles(){const fl=flipped(),da=!!$('tDach')&&isOn('tDach');for(const id in built)built[id].g.visible=!fl&&!built[id].p.aus&&!(da&&built[id].p.dach)&&(built[id].p.typ!=='segel'||isOn('tSail'));if(linkGrp&&fl)linkGrp.visible=false;if(fl)water.visible=false;const nb=!!P.rumpf.scanLeer;/* Scan-Projekt ohne Rumpf: keine Rumpflinien, Maße, Schwerpunkte, kein Wasser */if(lineGrp)lineGrp.visible=isOn('tLines')&&!nb;if(stGrp)stGrp.visible=isOn('tLines')&&!nb;const see=isOn('tSee');if(see!==lastSee){lastSee=see;for(const m of [hullMat,deckMat]){m.transparent=see;m.opacity=see?0.28:1;m.depthWrite=!see;m.needsUpdate=true;}}if(linkGrp)linkGrp.visible=isOn('tMech')&&!fl;water.visible=isOn('tWater')&&!fl&&!nb;if(dimGrp)dimGrp.visible=isOn('tDims')&&!nb;if(markGrp)markGrp.visible=isOn('tMark')&&!nb;if(stGrp)stGrp.traverse(o=>{if(o.userData&&o.userData.beschr)o.visible=isOn('tMark')&&!nb;});if(grid)grid.visible=isOn('tGrid');if(scanGrp)scanGrp.visible=isOn('tScan');}
 const tog=(id,fn)=>$(id).addEventListener('click',()=>{const b=$(id),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);fn(on);});
-['tSail','tMech','tWater','tDims','tMark','tGrid','tLines','tSee','tScan'].forEach(id=>tog(id,applyToggles));
+['tSail','tMech','tWater','tDims','tMark','tGrid','tLines','tSee','tScan','tDach'].forEach(id=>tog(id,applyToggles));
 $('bBeschr').addEventListener('click',()=>{const on=$('bBeschr').getAttribute('aria-pressed')!=='true';$('bBeschr').setAttribute('aria-pressed',on);for(const id of ['tMark','tDims'])$(id).setAttribute('aria-pressed',on);applyToggles();});
 let anim=false,animT=0,animBase=0;
 tog('tAnim',on=>{anim=on;if(on)animBase=+P.lage.hoehe;else{P.lage.hoehe=animBase;needApply=true;renderLage();}});
@@ -3745,7 +3838,20 @@ function glbBin(){glbTris=0;const bp=boat.position.clone(),br=boat.rotation.clon
    const pos=new Float32Array(pa.count*3),nor=new Float32Array(pa.count*3),mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];
    for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld);pos.set([v.x,v.y,v.z],i*3);mn[0]=Math.min(mn[0],v.x);mn[1]=Math.min(mn[1],v.y);mn[2]=Math.min(mn[2],v.z);mx[0]=Math.max(mx[0],v.x);mx[1]=Math.max(mx[1],v.y);mx[2]=Math.max(mx[2],v.z);
     if(na){v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();nor.set([v.x||0,v.y||0,v.z||0],i*3);}}
-   const ix=g.index?Uint32Array.from(g.index.array):Uint32Array.from({length:pa.count},(_,i)=>i);if(!ix.length)continue;glbTris+=ix.length/3;
+   const ix=g.index?Uint32Array.from(g.index.array):Uint32Array.from({length:pa.count},(_,i)=>i);if(!ix.length)continue;
+   const gf=m.material&&m.material.userData&&m.material.userData.glbFarbe;
+   if(gf){/* Farbfelder (Rumpf-Felder, Segelstreifen) als eigene Flächen: Dreiecke an Farbgrenzen bis 1/16 unterteilen */
+    const lp=pa.array,ln=na?na.array:null,grp=new Map(),P3=(i)=>[lp[i*3],lp[i*3+1],lp[i*3+2]],N3=(i)=>ln?[ln[i*3],ln[i*3+1],ln[i*3+2]]:[0,1,0],mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],
+     hx=q=>gf(q[0],q[1],q[2]).getHexString(),out=(A,B,C,nA,nB,nC)=>{const k=hx([(A[0]+B[0]+C[0])/3,(A[1]+B[1]+C[1])/3,(A[2]+B[2]+C[2])/3]);let o=grp.get(k);if(!o){o={p:[],n:[]};grp.set(k,o);}o.p.push(...A,...B,...C);o.n.push(...nA,...nB,...nC);},
+     teil=(A,B,C,nA,nB,nC,d)=>{if(d>=4){out(A,B,C,nA,nB,nC);return;}const ha=hx(A),hb=hx(B),hc=hx(C),hm=hx([(A[0]+B[0]+C[0])/3,(A[1]+B[1]+C[1])/3,(A[2]+B[2]+C[2])/3]);if(ha===hb&&hb===hc&&hc===hm){out(A,B,C,nA,nB,nC);return;}
+      const AB=mid(A,B),BC=mid(B,C),CA=mid(C,A),nAB=mid(nA,nB),nBC=mid(nB,nC),nCA=mid(nC,nA);teil(A,AB,CA,nA,nAB,nCA,d+1);teil(AB,B,BC,nAB,nB,nBC,d+1);teil(CA,BC,C,nCA,nBC,nC,d+1);teil(AB,BC,CA,nAB,nBC,nCA,d+1);};
+    for(let t=0;t<ix.length;t+=3)teil(P3(ix[t]),P3(ix[t+1]),P3(ix[t+2]),N3(ix[t]),N3(ix[t+1]),N3(ix[t+2]),0);
+    for(const [k,o] of grp){const n=o.p.length/3,pos2=new Float32Array(n*3),nor2=new Float32Array(n*3),mn2=[Infinity,Infinity,Infinity],mx2=[-Infinity,-Infinity,-Infinity];
+     for(let i=0;i<n;i++){v.set(o.p[i*3],o.p[i*3+1],o.p[i*3+2]).applyMatrix4(m.matrixWorld);pos2.set([v.x,v.y,v.z],i*3);for(let a=0;a<3;a++){const w=[v.x,v.y,v.z][a];mn2[a]=Math.min(mn2[a],w);mx2[a]=Math.max(mx2[a],w);}v.set(o.n[i*3],o.n[i*3+1],o.n[i*3+2]).applyMatrix3(nm).normalize();nor2.set([v.x||0,v.y||0,v.z||0],i*3);}
+     glbTris+=n/3;acc.push({bufferView:push(pos2,34962),componentType:5126,count:n,type:'VEC3',min:mn2,max:mx2});const ap2=acc.length-1;acc.push({bufferView:push(nor2,34962),componentType:5126,count:n,type:'VEC3'});const an2=acc.length-1;
+     const fm={color:new THREE.Color('#'+k),transparent:m.material.transparent,opacity:m.material.opacity,metalness:m.material.metalness,roughness:m.material.roughness};prims.push({attributes:{POSITION:ap2,NORMAL:an2},material:matOf(fm),mode:4});}
+    continue;}
+   glbTris+=ix.length/3;
    acc.push({bufferView:push(pos,34962),componentType:5126,count:pa.count,type:'VEC3',min:mn,max:mx});const ap=acc.length-1;
    acc.push({bufferView:push(nor,34962),componentType:5126,count:pa.count,type:'VEC3'});const an=acc.length-1;
    acc.push({bufferView:push(ix,34963),componentType:5125,count:ix.length,type:'SCALAR'});const ai=acc.length-1;

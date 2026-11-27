@@ -301,9 +301,17 @@ Neu: Vorlage IMOCA 60 (Hochsee-Foiler)
   kantiger Aufbau mit Fasen und schräger Rückwand (der Großbaum schwenkt frei darüber); beidseits abgesenkte Cockpit-Gänge, Achterdeck abgesenkt und zum Heck offen.
   Kajüte flach: 0,72 m über Deck. Fenster an den Seiten und zwei Heckfenster am Aufbau, Dachluken auf der Haube;
   Solarmodule auf Aufbau, Seitendecks, Heckschultern und dem abgesenkten Achterdeck.
-- Innenausbau nach Innenfotos: Boden 1,15 m unter Deck, Navigations-/Steuerpult mit drei Bildschirmen und Instrumententafel,
-  Schalensitz auf Säule, Grinder-Säule mit Kurbeln, Leinensäcke mit bunten Leinen, zwei Rohrkojen, blauer Sitzsack.
+- Haube mit steiler, gerundeter Front und vier Frontfenstern; Haube und Achteraufbau innen durchgehend verbunden.
+- Innenausbau nach Innenfotos: heller Innenhimmel, Boden 1,15 m unter Deck; alle Fenster und Dachluken von innen als helle
+  Scheiben mit dunklem Rahmen, holzbraune Türrahmen; Navigationspult mit schräger Bildschirmfront, Tastatur, Steuerrad und
+  Instrumentenleiste unter dem Dach; Winschpodest mit vier Trommeln, Leinensäcken und Schoten über den Boden; drehbarer
+  Schalensitz; Grinder-Säule mit Kurbeln; Haltepfosten mit Instrumentenkästen, Haltestangen unter dem Dach; bunte
+  Leinenbunde am Boden und an Wandhaken; achtern blauer Wachsitz auf Rohrgestell, zwei Rohrkojen mit durchhängender
+  Bespannung (blauer Schlafsack), Segelsäcke.
 - Lack: schwarzer Rumpf mit hellblauem Feld, dunklem Zwischenstreifen und gelbem Trapez; Deck weiß mit schwarzer Bugspitze
   und roter Raute; dunkle Segel, J2 mit farbigen Bahnen. Ohne Sponsoren-Logos, Schriftzüge und Segelnummer.
 - Neu für alle Segel: eigene Farbstreifen je Segel (Feld „streifen“ am Segel, sonst gelten die gemeinsamen Streifen).
+- IMOCA innen zusätzlich: Ablagenetze mit grünen Gummileinen über den Kojen, dunkles Stoffdach im Achteraufbau.
+- Neu: Ansicht → „Kajütdach aus“ blendet Kajütdach, Fenster und Dachmodule aus – Blick von oben in den Innenraum.
+- GLB-Export nimmt jetzt auch Rumpf-Farbfelder, Wasserpass und Segelstreifen mit (als eigene farbige Flächen).
 - Neu für alle Projekte: Projekt → „Notizen & Quellen“ (Titel, Link, Text; wird mit dem Projekt gespeichert).
