@@ -315,3 +315,14 @@ Neu: Vorlage IMOCA 60 (Hochsee-Foiler)
 - Neu: Ansicht → „Kajütdach aus“ blendet Kajütdach, Fenster und Dachmodule aus – Blick von oben in den Innenraum.
 - GLB-Export nimmt jetzt auch Rumpf-Farbfelder, Wasserpass und Segelstreifen mit (als eigene farbige Flächen).
 - Neu für alle Projekte: Projekt → „Notizen & Quellen“ (Titel, Link, Text; wird mit dem Projekt gespeichert).
+
+=== Version 51 ===
+- Neu: Projekt → Export → „OBJ laden und Teile ersetzen …“ (auch unter Teile → Einfügen). Lädt eine OBJ-Datei
+  (mm, X ab Bug, Y Steuerbord, Z oben, wie „Ganzes Modell (OBJ)“) ins geöffnete Projekt. Teile mit gleichem Namen und
+  geänderter Form werden ersetzt (Netz- und Plattenteile ohne Antrieb), unveränderte bleiben, neue Objekte werden als
+  Netzteile ergänzt. Rumpf, Segel, Mechanik und Antriebe bleiben unberührt; die Vorschau nennt vorher, was passiert.
+  Mit ↶ zurücknehmen. Danach wie gewohnt speichern bzw. „Als Datei (.json)“ für das Spiel.
+- IMOCA 60: Unter der schrägen Rückwand des Aufbaus war eine offene Lücke bis zum Cockpitboden – jetzt durch
+  Heckplatte und zwei Seitenplatten geschlossen („Kajüte Heckwand unten“). Gilt für neu angelegte IMOCA-Projekte;
+  ältere Projekte: OBJ laden und ersetzen oder die Vorlage neu laden.
+- IMOCA 60: Solarmodule liegen jetzt 30 mm statt 10 mm über Dach und Deck (gegen Flimmern/Wellen durch Z-Fighting).
