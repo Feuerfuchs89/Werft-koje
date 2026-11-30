@@ -326,3 +326,10 @@ Neu: Vorlage IMOCA 60 (Hochsee-Foiler)
   Heckplatte und zwei Seitenplatten geschlossen („Kajüte Heckwand unten“). Gilt für neu angelegte IMOCA-Projekte;
   ältere Projekte: OBJ laden und ersetzen oder die Vorlage neu laden.
 - IMOCA 60: Solarmodule liegen jetzt 30 mm statt 10 mm über Dach und Deck (gegen Flimmern/Wellen durch Z-Fighting).
+
+=== Version 52 ===
+- IMOCA 60: Das ausgearbeitete IMOCA-Modell (aus der OBJ-Überarbeitung) ist jetzt fest als Vorlage eingebaut und
+  wird beim ersten Start geladen. Segel-Farbmuster (Vorsegel, Groß) werden dafür mitgeliefert.
+- Offline-Speicher auf werftkoje-v68 hochgezählt, damit installierte Apps die neue index.html laden.
+  Zeigt die App noch den alten Stand: Seite schließen und zweimal neu öffnen. Bereits gespeicherte Projekte
+  haben Vorrang vor der Startvorlage – IMOCA über Projekt → Vorlagen neu laden.
