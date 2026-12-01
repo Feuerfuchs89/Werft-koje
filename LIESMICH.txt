@@ -345,3 +345,18 @@ Neu: Vorlage IMOCA 60 (Hochsee-Foiler)
 - Stufe 2 (später): Teile mit „(Stufe 2)“ im Namen (Controller, Telemetrie, Laderegler, GPS + Kompass, Windgeber, Heckservo)
   sind Platzhalter mit Planwerten und liegen schon in der Gewichtsliste. Notizen im Projekt beschreiben den Aufbau.
 - Offline-Speicher auf werftkoje-v69 hochgezählt: Seite schließen und zweimal neu öffnen, wenn noch der alte Stand erscheint.
+
+=== Version 54 ===
+- Neuer Tab „Seegang“: Zeitsimulation von Tauchen, Rollen und Nicken in Wellen. Schwerpunkt, Trimm, Trägheit (aus Teilgewichten
+  und Teilmaßen) und die echte Rumpfform bestimmen die Bewegung; Katamarane werden mit beiden Rümpfen gerechnet.
+- Wellen: unregelmäßig (Spektrum) oder regelmäßig, Höhe, Länge, Richtung 0–359° (0° = von vorn), Richtungsstreuung,
+  zweites Wellensystem (Dünung) für Kreuzsee. Wind aus allen Richtungen mit Böigkeit, Strömung (ändert scheinbaren Wind und
+  macht Wellen gegen den Strom steiler). Segel optimal getrimmt oder keine, Segelfläche (Reff) und Fahrt einstellbar.
+- „Live im 3D-Bild“: Boot bewegt sich in der Wellenfläche (Pause, ½×, 1×, 2×, Stopp). Das Projekt selbst bleibt unverändert.
+- „Berechnen & auswerten“: Krängung, Nicken, Hub, Beschleunigungen, Slamming, Deck unter Wasser, Kiel/Ruder aus dem Wasser, Kenterung,
+  Risikoindex gegen deine Grenzwerte, Hinweise (Resonanz, parametrisches Rollen, Surfen).
+- Betriebsgrenzen: Matrix Wellenrichtung × Länge, Windkrängung Richtung × Stärke mit Reffgrenze, Grenzwellenhöhe je Richtung,
+  Empfindlichkeit (Schwerpunkt vor/zurück/höher/tiefer, Masse, Trägheit).
+- KI: Knopf „KI: Ergebnisse auswerten & Verbesserungen vorschlagen“ – die KI bekommt Kennwerte und Ergebnisse und schlägt Änderungen vor.
+- Grenzen der Rechnung: Näherung für Verdränger (Streifenverfahren), Gieren/Schwojen und Foil-Flug werden nicht berechnet.
+- Offline-Speicher auf werftkoje-v70 hochgezählt: Seite schließen und zweimal neu öffnen, wenn noch der alte Stand erscheint.

@@ -221,6 +221,7 @@ button.scanb{border-color:#f2c230;color:#f2c230}.scanb-k{display:none}@media (ma
     <button role="tab" data-tab="linien" aria-selected="false">Linien</button>
     <button role="tab" data-tab="scan" aria-selected="false">Scan</button>
     <button role="tab" data-tab="rechnen" aria-selected="false">Rechnen</button>
+    <button role="tab" data-tab="seegang" aria-selected="false">Seegang</button>
     <button role="tab" data-tab="mechanik" aria-selected="false">Mechanik</button>
     <button role="tab" data-tab="projekt" aria-selected="false">Projekt</button>
     <button role="tab" data-tab="ki" aria-selected="false" class="tab-ki">✦ KI</button>
@@ -1942,9 +1943,9 @@ function ownBox(id,box){for(const m of partMeshes[id]||[])box.expandByObject(m);
 function measure(){const bp=boat.position.clone(),br=boat.rotation.clone(),wr=world.rotation.clone();boat.position.set(0,0,0);boat.rotation.set(0,0,0);world.rotation.set(0,0,0);world.updateMatrixWorld(true);
  const all=new THREE.Box3(),noSail=new THREE.Box3();ownBox('rumpf',all);ownBox('rumpf',noSail);
  let masse=+P.rumpf.masse||0,segel=0,schale=null;const SA=P.rumpf.schale&&P.rumpf.schale.auto?P.rumpf.schale:null;
- if(SA){let ar=0,ad=0;for(const o of partMeshes.rumpf||[]){const a=geoFlaeche(o.geometry);if(o.userData.flaeche==='deck')ad+=a;else ar+=a;}schale={ar,ad,m:ar*(+SA.rumpf||0)+ad*(+SA.deck||0)};masse=schale.m;}const mom=new THREE.Vector3();const hc=ownBox('rumpf',new THREE.Box3()).getCenter(new THREE.Vector3());mom.addScaledVector(hc,masse);const TL=[{id:'rumpf',name:'Rumpf',m:masse,x:hc.z*1000+P.rumpf.L/2,y:hc.y*1000}];
+ if(SA){let ar=0,ad=0;for(const o of partMeshes.rumpf||[]){const a=geoFlaeche(o.geometry);if(o.userData.flaeche==='deck')ad+=a;else ar+=a;}schale={ar,ad,m:ar*(+SA.rumpf||0)+ad*(+SA.deck||0)};masse=schale.m;}const mom=new THREE.Vector3();const hb0=ownBox('rumpf',new THREE.Box3()),hc=hb0.getCenter(new THREE.Vector3()),hz0=hb0.getSize(new THREE.Vector3());mom.addScaledVector(hc,masse);const TL=[{id:'rumpf',name:'Rumpf',m:masse,x:hc.z*1000+P.rumpf.L/2,y:hc.y*1000,s:hc.x*1000,bx:hz0.z*1000,by:hz0.y*1000,bs:hz0.x*1000}];
  PB={};for(const id in built){const p=built[id].p,bx=ownBox(id,new THREE.Box3());if(bx.isEmpty())continue;PB[id]=bx;all.union(bx);if(p.typ==='segel')segel+=sailArea(p)*segelOffen(p);else noSail.union(bx);
-  const m=p.ballast?ballastMasse(p):p.typ==='bombe'&&p.blei?bombeMasse(p):(+p.masse||0)+(SA&&p.typ==='ausschnitt'?(partMeshes[id]||[]).reduce((a,o)=>a+geoFlaeche(o.geometry),0)*(+SA.deck||0):0);if(m>0){masse+=m;const bc=bx.getCenter(new THREE.Vector3());mom.addScaledVector(bc,m);TL.push({id,name:p.name,m,x:bc.z*1000+P.rumpf.L/2,y:bc.y*1000});}}
+  const m=p.ballast?ballastMasse(p):p.typ==='bombe'&&p.blei?bombeMasse(p):(+p.masse||0)+(SA&&p.typ==='ausschnitt'?(partMeshes[id]||[]).reduce((a,o)=>a+geoFlaeche(o.geometry),0)*(+SA.deck||0):0);if(m>0){masse+=m;const bc=bx.getCenter(new THREE.Vector3()),bz=bx.getSize(new THREE.Vector3());mom.addScaledVector(bc,m);TL.push({id,name:p.name,m,x:bc.z*1000+P.rumpf.L/2,y:bc.y*1000,s:bc.x*1000,bx:bz.z*1000,by:bz.y*1000,bs:bz.x*1000});}}
  const hullBox0=ownBox('rumpf',new THREE.Box3());
  boat.position.copy(bp);boat.rotation.copy(br);world.rotation.copy(wr);world.updateMatrixWorld(true);
  const cg=masse>0?mom.multiplyScalar(1/masse):V(0,0,0);const deckRef=hdims(0.5).Ys;
@@ -2392,7 +2393,7 @@ const note=t=>el('p',{class:'note',text:t});
 const btn=(t,fn,cls)=>el('button',{class:'v '+(cls||''),type:'button',text:t,onclick:fn});
 
 function renderWin(){FXLIVE=[];document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));const box=$('winB');const st=box.scrollTop;box.textContent='';
- ({rumpf:renderRumpf,teile:renderTeile,linien:renderLinien,scan:renderScan,rechnen:renderRechnen,mechanik:renderMech,projekt:renderProjekt,ki:renderKI})[tab](box);box.scrollTop=st;}
+ ({rumpf:renderRumpf,teile:renderTeile,linien:renderLinien,scan:renderScan,rechnen:renderRechnen,seegang:renderSeegang,mechanik:renderMech,projekt:renderProjekt,ki:renderKI})[tab](box);box.scrollTop=st;}
 
 
 /* Bug und Heck des K6 auf einen anderen Kutter übertragen (Formen relativ zu den Anschlussstationen) */
@@ -5006,7 +5007,7 @@ Seile und Schubstangen sind Verbindungen zwischen zwei Teilen; für komplette Sc
 - Ausrichtung im Raum (Grad, um die Bootsachsen, nicht bei kiel, aufbau, ausschnitt, verdeck, schriftzug, band): drehZ = Rollen um die Längsachse, drehX = Nicken um die Querachse, drehY = Gieren um die Hochachse; sie wirken nacheinander in dieser Reihenfolge um den Drehpunkt (x,y,s) des Teils, Anker und angehängte Teile drehen mit. Positives drehY dreht gegen den Uhrzeigersinn von oben gesehen. 'achse' ('x'|'y'|'z') und 'winkel' sind davon getrennt: das ist der Antrieb (Scharnier) des Teils um seine eigene Achse. Beim Spiegeln kehren sich drehY, drehZ und der Winkel bei achse y/z um.
 Der Rumpf hat id 'rumpf' (Felder L, B, H, T, sprung, wolbung, bug, spiegel, boden, masse, offen).
 VORLAGEN für neue Teile (op 'neu' mit 'vorlage'): ${'%VORLAGEN%'}.
-ANTWORTFORMAT – antworte NUR mit einem JSON-Objekt:
+%SEEGANG%ANTWORTFORMAT – antworte NUR mit einem JSON-Objekt:
 {"antwort":"kurze Erklärung für den Nutzer (Deutsch, darf Zahlen, Gründe und Warnungen enthalten)","aenderungen":[ ... ]}
 Mögliche Änderungen:
 {"op":"setzen","id":"<id>","felder":{"feld":wert,...}}
@@ -5021,8 +5022,8 @@ function kiKontext(){const R=P.rumpf,kurz=t=>{const o={id:t.id,typ:t.typ,name:t.
  let rech=null;try{const E=rechnenAlles();if(E&&E.h)rech={verdraengung_l:+(E.h.V*1000).toFixed(2),lwl:Math.round(E.h.lwl),vorlauf_prozent:E.vor?+E.vor.proz.toFixed(1):null};}catch(e){}
  const markiert=auswahlTeile().length?auswahlTeile():(P.teile.find(t=>t.id===sel)?[P.teile.find(t=>t.id===sel)]:[]);
  return JSON.stringify({projekt:P.name,klasse:(KLASSEN[P.klasse]||{}).name||P.klasse,klassenregeln:reg,rumpf:{L:R.L,B:R.B,H:R.H,T:R.T,sprung:R.sprung,wolbung:R.wolbung,offen:!!R.offen,masse:R.masse},messwerte:mass,rechnung:rech,
-  teile:P.teile.map(kurz),markiert:markiert.map(t=>JSON.parse(JSON.stringify(t,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)))});}
-function kiRegeln(){return KI_REGELN.replace('%VORLAGEN%',Object.keys(TEILVORLAGEN).map(k=>k+' ('+TEILVORLAGEN[k].name+')').join(', '));}
+  teile:P.teile.map(kurz),seegang:sgKontext(),markiert:markiert.map(t=>JSON.parse(JSON.stringify(t,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)))});}
+function kiRegeln(){return KI_REGELN.replace('%SEEGANG%',SG_KI_REGELN).replace('%VORLAGEN%',Object.keys(TEILVORLAGEN).map(k=>k+' ('+TEILVORLAGEN[k].name+')').join(', '));}
 function kiParse(t){if(t&&typeof t==='object')return t;const s=String(t||'');try{return JSON.parse(s);}catch(e){}const m=s.match(/```(?:json)?\s*([\s\S]*?)```/);if(m)try{return JSON.parse(m[1]);}catch(e){}const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a>=0&&b>a)try{return JSON.parse(s.slice(a,b+1));}catch(e){}return {antwort:s,aenderungen:[]};}
 
 /* ---- Änderungen beschreiben und anwenden ---- */
@@ -5270,6 +5271,468 @@ $('lTrim').addEventListener('input',e=>{P.lage.trimm=+e.target.value;$('lTrimO')
 function renderCard(){$('pName').firstChild.textContent=P.name;$('pSub').textContent=P.rumpf.scanLeer?(P.rumpf.scanZiel==='objekt'?'Bauteil-Scan · nur das gescannte Teil, kein Rumpf':'Scan-Projekt · noch kein Rumpf'):KLASSEN[P.klasse].name+' · Rumpf '+mm(P.rumpf.L);renderLage();renderSteuer();}
 function renderAll(){renderCard();renderWin();}
 
+/* ================= Seegang: Rechenkern (SI-Einheiten) =================
+   Lage: ξ = nach vorn ab Schwerpunkt (m), ς = seitlich (+ Steuerbord), Z = Höhe (+ oben).
+   Freiheitsgrade: Tauchen z (Schwerpunkthöhe über ruhigem Wasser), Rollen φ (+ = Stb. nach unten), Nicken θ (+ = Bug hoch).
+   Auftrieb: je Spant die Fläche unter der echten Wellenfläche (nichtlinear, mit Tiefenfaktor nach Smith), dazu Zusatzmasse
+   und Dämpfung je Spant (Streifenverfahren), Segel-/Windkraft und die Reaktionskraft des Lateralplans. */
+const SG_G=9.81,SGd=Math.PI/180;
+function sgRng(seed){let a=(seed>>>0)||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const sgClamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+/* Fläche (|A|) und seitlicher Schwerpunkt des Teils eines geschlossenen Polygons [[s,y],…] mit y<z */
+function sgUnter(P,z,out){const n=P.length;let A=0,cx=0,fx=0,fy=0,lx=0,ly=0,first=true;
+ const add=(x,y)=>{if(first){fx=x;fy=y;first=false;}else{const c=lx*y-x*ly;A+=c;cx+=(lx+x)*c;}lx=x;ly=y;};
+ let px=P[n-1][0],py=P[n-1][1],pin=py<z;
+ for(let i=0;i<n;i++){const qx=P[i][0],qy=P[i][1],qin=qy<z;
+  if(qin){if(!pin){const t=(z-py)/(qy-py);add(px+(qx-px)*t,z);}add(qx,qy);}
+  else if(pin){const t=(z-py)/(qy-py);add(px+(qx-px)*t,z);}
+  px=qx;py=qy;pin=qin;}
+ if(first){out[0]=0;out[1]=0;return;}
+ {const c=lx*fy-fx*ly;A+=c;cx+=(lx+fx)*c;}
+ A/=2;if(Math.abs(A)<1e-12){out[0]=0;out[1]=0;return;}
+ out[0]=Math.abs(A);out[1]=cx/(6*A);}
+function sgSolve(M,n){/* Gauss, M = n×(n+1) */
+ for(let a=0;a<n;a++){let p=a;for(let b=a+1;b<n;b++)if(Math.abs(M[b][a])>Math.abs(M[p][a]))p=b;const t=M[a];M[a]=M[p];M[p]=t;if(Math.abs(M[a][a])<1e-14)return null;
+  for(let b=a+1;b<n;b++){const f=M[b][a]/M[a][a];for(let c=a;c<=n;c++)M[b][c]-=f*M[a][c];}}
+ const x=new Array(n).fill(0);for(let a=n-1;a>=0;a--){let s=M[a][n];for(let b=a+1;b<n;b++)s-=M[a][b]*x[b];x[a]=s/M[a][a];}return x;}
+function sgInv3(m){const M=[[1,0,0],[0,1,0],[0,0,1]],out=[[0,0,0],[0,0,0],[0,0,0]];
+ for(let c=0;c<3;c++){const A=[[m[0][0],m[0][1],m[0][2],M[0][c]],[m[1][0],m[1][1],m[1][2],M[1][c]],[m[2][0],m[2][1],m[2][2],M[2][c]]];const x=sgSolve(A,3);if(!x)return null;for(let r=0;r<3;r++)out[r][c]=x[r];}return out;}
+
+/* ---------- Modell aus den Rohdaten ----------
+   d = {L (m), kat (m, halber Hüllenabstand; 0 = Einrumpf), dx (m), T, H,
+        sec:[{xf,poly:[[s,y],…]}], anh:[{V,xf,y,s}], teile:[{m,xf,y,s,dx,dy,ds}], rho,
+        segel:{A,xf,y}|null, wind:{Aly,Afr,xf,y}|null, tief:[{name,xf,s,y}], mast:{y,xf,s}|null, lat:{xf,y,A,Af,yf}}
+   ov = {dxg,dyg (m, Schwerpunkt verschieben), dm (Massenänderung, Anteil), fIy, fIx (Trägheitsfaktor)} */
+function sgModell(d,ov){ov=ov||{};
+ let m=0,xg=0,yg=0,sg=0;for(const t of d.teile){m+=t.m;xg+=t.m*t.xf;yg+=t.m*t.y;sg+=t.m*t.s;}
+ if(!(m>0))return null;xg/=m;yg/=m;sg/=m;
+ let Ix=0,Iy=0;for(const t of d.teile){const rx=t.xf-xg,ry=t.y-yg,rs=t.s-sg;Ix+=t.m*(rs*rs+ry*ry+(t.ds*t.ds+t.dy*t.dy)/12);Iy+=t.m*(rx*rx+ry*ry+(t.dx*t.dx+t.dy*t.dy)/12);}
+ /* Verschobener Schwerpunkt: gleiche Gesamtmasse, andere Lage (Trägheit wächst mit dem Verschiebequadrat) */
+ const mx=m*(1+(ov.dm||0)),dxg=ov.dxg||0,dyg=ov.dyg||0;
+ const sh2=(dxg*dxg),sv2=(dyg*dyg);
+ const mod={d,rho:d.rho||1000,m:mx,xg:xg+dxg,yg:yg+dyg,sg,sgR:sg,Ix:(Ix+m*sv2*0.5)*(1+(ov.dm||0))*(ov.fIx||1),Iy:(Iy+m*sh2*0.5+m*sv2*0.25)*(1+(ov.dm||0))*(ov.fIy||1),
+  L:d.L,Lwl:d.Lwl||d.L,kat:d.kat||0,dx:d.dx,hulls:d.kat>0?[-d.kat,d.kat]:[0]};
+ mod.sec=d.sec.map(q=>({xr:q.xf-mod.xg,poly:q.poly.map(p=>[p[0]-sg,p[1]-mod.yg])}));
+ mod.anh=(d.anh||[]).map(a=>({V:a.V,xr:a.xf-mod.xg,y:a.y-mod.yg,s:a.s-sg,r:Math.cbrt(a.V*3/(4*Math.PI))+1e-4}));
+ mod.tief=(d.tief||[]).map(a=>({name:a.name,xr:a.xf-mod.xg,y:a.y-mod.yg,s:a.s-sg}));
+ mod.segel=d.segel?{A:d.segel.A,xr:d.segel.xf-mod.xg,y:d.segel.y-mod.yg,s:(d.segel.s||0)-sg}:null;
+ mod.wind=d.wind?{Aly:d.wind.Aly,Afr:d.wind.Afr,xr:d.wind.xf-mod.xg,y:d.wind.y-mod.yg,s:(d.wind.s||0)-sg}:null;
+ mod.mast=d.mast?{y:d.mast.y-mod.yg,xr:d.mast.xf-mod.xg,s:(d.mast.s||0)-sg}:null;
+ const lt=d.lat||{xf:mod.xg,y:-0.3*(d.T||0.2),A:0.05,Af:0.02,yf:-0.3*(d.T||0.2)};
+ mod.lat={xr:lt.xf-mod.xg,y:lt.y-mod.yg,A:lt.A,Af:lt.Af||0,yf:(lt.yf!=null?lt.yf:lt.y)-mod.yg};
+ return mod;}
+
+/* ---------- Wellenfeld ---------- */
+function sgWellen(sc,Vw){const comps=[],g=SG_G,info=[];
+ const sys=[];if(sc.welle&&sc.welle.H>0)sys.push(sc.welle);if(sc.duenung&&sc.duenung.an&&sc.duenung.H>0)sys.push(Object.assign({},sc.duenung,{art:'regelmaessig'}));
+ const rnd=sgRng(sc.seed||1),strom=sc.strom&&sc.strom.an&&sc.strom.v>0?sc.strom:null;
+ for(const W0 of sys){
+  const lam0=Math.max(0.05,W0.lam),w0=Math.sqrt(g*2*Math.PI/lam0),mu0=(W0.richtung||0)*SGd,regular=W0.art==='regelmaessig';
+  const N=regular?1:Math.max(6,sc.nKomp||16),fr=[];
+  if(regular)fr.push({w:w0,a:W0.H/2});else{
+   const gam=3.3,wmin=0.6*w0,wmax=2.5*w0,dw=(wmax-wmin)/N;let m0=0;const S=[];
+   for(let j=0;j<N;j++){const w=wmin+(j+0.5)*dw,sig=w<=w0?0.07:0.09,r=Math.exp(-Math.pow(w-w0,2)/(2*sig*sig*w0*w0)),s=Math.pow(w,-5)*Math.exp(-1.25*Math.pow(w0/w,4))*Math.pow(gam,r);S.push([w,s]);m0+=s*dw;}
+   const k0=Math.pow(W0.H/4,2)/m0;
+   for(let j=0;j<N;j++){const [w,s]=S[j];fr.push({w:w+(rnd()-0.5)*dw*0.8,a:Math.sqrt(2*s*k0*dw)});}}
+  const spread=(W0.streu!=null?W0.streu:(regular?0:30))*SGd;
+  for(const f of fr){let w=f.w,k=w*w/g,a=f.a;
+   const mu=mu0+(spread>0?(rnd()*2-1)*spread:0);
+   if(strom){/* Strom kommt aus Richtung strom.richtung; Wellen laufen in Richtung mu+180° */
+    const U=-Math.cos(mu)*(-strom.v*Math.cos(strom.richtung*SGd))+-Math.sin(mu)*(-strom.v*Math.sin(strom.richtung*SGd));
+    if(Math.abs(U)>1e-4){const disc=g*g+4*g*w*U;
+     if(disc>0){const k2=((2*w*U+g)-Math.sqrt(disc))/(2*U*U),wi=Math.sqrt(g*k2),cg0=g/(2*w),cg1=g/(2*wi)+U,ratio=cg1>0.05*cg0?Math.sqrt((cg0/w)/(cg1/wi)):1.8;
+      k=k2;w=wi;a*=sgClamp(ratio,0.5,1.8);}}}
+   const amax=0.14/k;if(a>amax)a=amax;
+   comps.push({a,k,w,we:w+k*Vw*Math.cos(mu),cm:Math.cos(mu),sm:Math.sin(mu),ph:rnd()*2*Math.PI});}
+  info.push({lam:lam0,Tp:2*Math.PI/w0,H:W0.H,c:Math.sqrt(g*lam0/(2*Math.PI)),richtung:W0.richtung||0});}
+ return {comps,info};}
+/* Wellenfunktion: (t, ξ, ς, f[]) → [η, ∂η/∂ς, vertikale Teilchengeschw., vertikale Teilchenbeschl.] ; f = Tiefenfaktoren je Komponente */
+function sgWelleFn(comps){const n=comps.length;
+ return function(t,xi,sg,f){let e=0,sl=0,et=0,ett=0;
+  for(let j=0;j<n;j++){const c=comps[j],a=f?c.a*f[j]:c.a,ph=c.k*(xi*c.cm+sg*c.sm)+c.we*t+c.ph,co=Math.cos(ph),si=Math.sin(ph);
+   e+=a*co;sl-=a*c.k*c.sm*si;et-=a*c.w*si;ett-=a*c.w*c.we*co;}
+  return [e,sl,et,ett];};}
+function sgEta(comps,t,xi,sg){let e=0;for(let j=0;j<comps.length;j++){const c=comps[j];e+=c.a*Math.cos(c.k*(xi*c.cm+sg*c.sm)+c.we*t+c.ph);}return e;}
+const sgFaktor=(comps,d)=>comps.map(c=>Math.exp(-c.k*d));
+
+/* ---------- Auftrieb und Streifenkräfte ----------
+   q=[z,φ,θ]. W: Wellenfunktion (t=0 fest, siehe sgSim) oder null. Liefert [Fz−G, Mx(=ΣF·ς), My(=ΣF·ξ), …, Streifenkräfte]. */
+const _sgO=[0,0];
+function sgHydro(mod,q,W,t){const z=q[0],ph=q[1],th=q[2],c=Math.cos(ph),s=Math.sin(ph),st=Math.sin(th),ct=Math.cos(th);
+ let Fz=0,Mx=0,My=0,rz=0,rx=0,ry=0,deck=0,deckMax=0;const dx=mod.dx,rg=mod.rho*SG_G,hulls=mod.hulls,nh=hulls.length;
+ for(let i=0;i<mod.sec.length;i++){const S=mod.sec[i],P=S.poly,n=P.length;
+  if(!S._r){S._r=P.map(()=>[0,0]);S._r2=P.map(()=>[0,0]);}
+  const R=S._r,R2=S._r2;
+  for(let h=0;h<nh;h++){const sh=hulls[h];
+   for(let k=0;k<n;k++){const ps=P[k][0]+sh,py=P[k][1];R[k][0]=ps*c+py*s;R[k][1]=py*c-ps*s;}
+   let eta=0,slope=0,etat=0,etatt=0;
+   if(W){const w=W(t,S.xr*ct,(sh-mod.sgR)*c,S._f);eta=w[0];slope=w[1];etat=w[2];etatt=w[3];}
+   const lvl=eta-(z+S.xr*st);
+   let Rs=R;if(slope!==0){for(let k=0;k<n;k++){R2[k][0]=R[k][0];R2[k][1]=R[k][1]-slope*R[k][0];}Rs=R2;}
+   sgUnter(Rs,lvl,_sgO);
+   const F=rg*_sgO[0]*dx;Fz+=F;Mx+=F*_sgO[1];My+=F*S.xr;
+   if(W&&S._a!==undefined){const f=(S._a*etatt+S._N*etat)*dx;rz+=f;rx+=f*(-(sh-mod.sgR)*c);ry+=f*S.xr;}
+   if(W){let ymax=-1e9;for(let k=0;k<n;k++)if(Rs[k][1]>ymax)ymax=Rs[k][1];const over=lvl-ymax;if(over>0){deck++;if(over>deckMax)deckMax=over;}}
+  }}
+ const nh2=mod.kat>0?2:1;
+ for(const a of mod.anh){for(let h=0;h<nh2;h++){const sh=nh2===2?(h?mod.kat:-mod.kat):0;
+  const ps=(a.s+sh)*c+a.y*s,py=a.y*c-(a.s+sh)*s;let eta=0;if(W)eta=W(t,a.xr*ct,ps,null)[0];
+  const lvl=eta-(z+a.xr*st),f=sgClamp(0.5+(lvl-py)/(2*a.r),0,1),F=rg*a.V/nh2*f;Fz+=F;Mx+=F*ps;My+=F*a.xr;}}
+ return {Fz:Fz-mod.m*SG_G,Mx,My,rz,rx,ry,deck,deckMax,F:Fz};}
+
+/* ---------- Segel- und Windkraft ---------- */
+const SG_AL=[0,5,10,15,20,30,45,60,75,90,120,150,180],SG_CL=[0,0.55,1.0,1.3,1.35,1.15,1.1,0.8,0.4,0.05,-0.1,-0.05,0],SG_CD=[0.05,0.07,0.11,0.17,0.25,0.5,0.9,1.15,1.3,1.35,1.2,1.1,0.9];
+function sgTab(T,a){a=Math.abs(a);if(a>=180)return T[T.length-1];for(let i=1;i<SG_AL.length;i++)if(a<=SG_AL[i]){const f=(a-SG_AL[i-1])/(SG_AL[i]-SG_AL[i-1]);return T[i-1]+(T[i]-T[i-1])*f;}return T[T.length-1];}
+function sgWindKraft(mod,sc,Vw,heel,gust){const g=sc.wind||{v:0,richtung:0},rhoA=1.2,W=Math.max(0,g.v)*(gust||1),ga=(g.richtung||0)*SGd;
+ const st=sc.strom&&sc.strom.an?sc.strom:{v:0,richtung:0},cvx=-st.v*Math.cos(st.richtung*SGd),cvy=-st.v*Math.sin(st.richtung*SGd);
+ const ax=-W*Math.cos(ga)-(Vw+cvx),ay=-W*Math.sin(ga)-cvy,Va=Math.hypot(ax,ay);
+ let Fx=0,Fy=0,Hx=0,Hy=0,beta=0,alpha=0;const ch=Math.cos(heel);
+ if(Va>1e-3){beta=Math.atan2(-ay,-ax)/SGd;const sgn=beta>=0?1:-1,b=Math.abs(beta);
+  if(mod.segel&&sc.segel!=='aus'&&mod.segel.A>0){
+   const aopt=16;let al;if(b<aopt+5)al=Math.max(0,b-5);else if(b<88+aopt)al=aopt;else al=b-88;
+   let CL=sgTab(SG_CL,al)*0.85,CD=sgTab(SG_CD,al);if(b<aopt+5){const f=sgClamp(b/(aopt+5),0,1);CL*=f*f;}
+   const A=mod.segel.A*(sc.segelProzent!=null?sc.segelProzent/100:1),q=0.5*rhoA*Va*Va*A*ch*ch,D=q*CD,Lf=q*CL,bb=b*SGd;
+   Fx=D*(-Math.cos(bb))+Lf*Math.sin(bb);Fy=(D*(-Math.sin(bb))+Lf*(-Math.cos(bb)))*sgn;alpha=al;}
+  if(mod.wind){const q=0.5*rhoA;Hx=q*0.8*mod.wind.Afr*Math.abs(ax)*ax;Hy=q*1.1*mod.wind.Aly*Math.abs(ay)*ay;}}
+ return {Fx,Fy,Hx,Hy,Va,beta,alpha};}
+function sgExtern(mod,sc,q,Vw,gust){const k=sgWindKraft(mod,sc,Vw,q[1],gust),c=Math.cos(q[1]),s=Math.sin(q[1]);let Mx=0,My=0;
+ const zr=mod.lat.y*c;/* Höhe der Reaktionskraft (Lateralplan) über dem Schwerpunkt */
+ if(mod.segel&&sc.segel!=='aus'){const Z=mod.segel.y*c-mod.segel.s*s-zr;Mx+=k.Fy*Z;My-=k.Fx*Z;}
+ if(mod.wind){const Z=mod.wind.y*c-mod.wind.s*s-zr;Mx+=k.Hy*Z;My-=k.Hx*Z;}
+ return {Mx,My,k};}
+/* Fahrt durchs Wasser: Segelschub = Rumpfwiderstand (Näherung) */
+function sgWiderstand(mod,V){const nu=1.19e-6,L=Math.max(0.2,mod.Lwl),Sw=2.6*Math.sqrt(Math.max(1e-5,mod.m/mod.rho)*L),Re=Math.max(1e4,V*L/nu),Cf=0.075/Math.pow(Math.log10(Re)-2,2),Fn=V/Math.sqrt(SG_G*L),Cr=0.0006+0.02*Math.pow(Math.min(Fn,0.8)/0.35,5);
+ return 0.5*mod.rho*V*V*Sw*(Cf+Cr)*1.1;}
+function sgFahrt(mod,sc){if(sc.fahrt&&sc.fahrt.auto===false)return Math.max(0,sc.fahrt.v||0);if(sc.segel==='aus'||!mod.segel)return 0;
+ const hull=1.25*Math.sqrt(mod.Lwl);let lo=0,hi=1.4*hull;for(let k=0;k<26;k++){const mid=(lo+hi)/2;if(sgWindKraft(mod,sc,mid,0,1).Fx>sgWiderstand(mod,mid))lo=mid;else hi=mid;}return lo;}
+
+/* ---------- Statisches Gleichgewicht (Tauchen, ggf. Roll und Nick) ---------- */
+function sgGleichgewicht(mod,sc,Vw,o){o=o||{};const q=o.q0?o.q0.slice():[0,0,0];if(o.fixPhi!=null)q[1]=o.fixPhi;
+ const Rf=qq=>{const h=sgHydro(mod,qq,null,0),e=o.ohneWind?{Mx:0,My:0}:sgExtern(mod,sc,qq,Vw,1);return [h.Fz,-h.Mx+e.Mx,h.My+e.My];};
+ const Hh=(mod.d.H||1)*1.5+1;let lo=-Hh,hi=Hh;
+ for(let k=0;k<50;k++){const mid=(lo+hi)/2,t=[mid,q[1],q[2]];if(sgHydro(mod,t,null,0).Fz>0)lo=mid;else hi=mid;}q[0]=(lo+hi)/2;
+ const sinkt=sgHydro(mod,[-Hh,q[1],q[2]],null,0).Fz<0;
+ const idx=o.fixPhi!=null?[0,2]:[0,1,2],sc2=[mod.m*SG_G,mod.m*SG_G*0.2,mod.m*SG_G*0.4],hs=[1e-4,3e-4,3e-4];let ok=false,it=0;
+ for(it=0;it<60;it++){const r0=Rf(q);let nrm=0;for(const i of idx)nrm=Math.max(nrm,Math.abs(r0[i])/sc2[i]);if(nrm<2e-6){ok=true;break;}
+  const n=idx.length,M=[];for(let a=0;a<n;a++)M.push(new Array(n+1).fill(0));
+  for(let b=0;b<n;b++){const q2=q.slice();q2[idx[b]]+=hs[idx[b]];const r1=Rf(q2);for(let a=0;a<n;a++)M[a][b]=(r1[idx[a]]-r0[idx[a]])/hs[idx[b]];}
+  for(let a=0;a<n;a++)M[a][n]=-r0[idx[a]];
+  const dl=sgSolve(M,n);if(!dl)break;let lim=1;for(let a=0;a<n;a++){const mx=idx[a]===0?0.15:0.12;if(Math.abs(dl[a])>mx)lim=Math.min(lim,mx/Math.abs(dl[a]));}
+  for(let a=0;a<n;a++)q[idx[a]]+=dl[a]*lim;}
+ return {q,ok,it,sinkt};}
+/* Rückstellmatrix und Eigenperioden */
+function sgRueck(mod,qs){const C=[[0,0,0],[0,0,0],[0,0,0]],hs=[1e-3,1.5e-3,1.5e-3];
+ const R=qq=>{const h=sgHydro(mod,qq,null,0);return [h.Fz,-h.Mx,h.My];};
+ for(let j=0;j<3;j++){const a=qs.slice(),b=qs.slice();a[j]+=hs[j];b[j]-=hs[j];const ra=R(a),rb=R(b);for(let i=0;i<3;i++)C[i][j]=-(ra[i]-rb[i])/(2*hs[j]);}return C;}
+
+/* ---------- Zusatzmasse, Dämpfung (Streifenverfahren) ---------- */
+function sgMatrizen(mod,qs,wref){const rho=mod.rho,g=SG_G,dx=mod.dx,A=[[0,0,0],[0,0,0],[0,0,0]],B=[[0,0,0],[0,0,0],[0,0,0]],nh=mod.hulls.length,k=wref*wref/g,c=Math.cos(qs[1]);let Bq=0;
+ for(let i=0;i<mod.sec.length;i++){const S=mod.sec[i],P=S.poly;let ymin=1e9,ymax=-1e9;for(const p of P){if(p[1]<ymin)ymin=p[1];if(p[1]>ymax)ymax=p[1];}
+  const lvl=-(qs[0]+S.xr*Math.sin(qs[2]));
+  let bw=0,dr=0,Aw=0;
+  if(lvl>ymin){const xs=[];for(let a=0;a<P.length;a++){const p1=P[a],p2=P[(a+1)%P.length];if((p1[1]<lvl)!==(p2[1]<lvl)){const t=(lvl-p1[1])/(p2[1]-p1[1]);xs.push(p1[0]+(p2[0]-p1[0])*t);}}
+   if(xs.length>=2)bw=Math.max(...xs)-Math.min(...xs);dr=Math.min(lvl,ymax)-ymin;const tmp=[0,0];sgUnter(P,lvl,tmp);Aw=tmp[0];if(Aw>0&&bw<=0)bw=Math.sqrt(Aw)*1.5;}
+  S._d=Math.max(0.005,Aw>0&&bw>0?Aw/bw:0.005);
+  if(!(bw>1e-4)){S._a=0;S._N=0;continue;}
+  const sigma=sgClamp(Aw/(bw*Math.max(dr,1e-4)),0.2,1),Cm=0.55+0.45*sigma,a=rho*Math.PI/8*bw*bw*Cm,
+   Abar=2*Math.sin(Math.min(Math.PI/2,k*bw/2))*Math.exp(-k*S._d)*Math.sqrt(sigma),N=rho*g*g*Abar*Abar/Math.pow(wref,3);
+  S._a=a;S._N=N;
+  for(let h=0;h<nh;h++){const sh=mod.hulls[h]-mod.sgR,J=[1,-sh*c,S.xr];
+   for(let p=0;p<3;p++)for(let r=0;r<3;r++){A[p][r]+=a*dx*J[p]*J[r];B[p][r]+=N*dx*J[p]*J[r];}}
+  if(nh===1){/* Einrumpf: Rollen quer durch den Rumpf (flache Platte) und Zähigkeit am Spantumriss */
+   A[1][1]+=rho*Math.PI/8*Math.pow(bw/2,4)*dx*Cm;
+   for(let a2=0;a2<P.length;a2++){const p1=P[a2],p2=P[(a2+1)%P.length];if(p1[1]>=lvl&&p2[1]>=lvl)continue;
+    const ds=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]);if(ds<1e-9)continue;const mx=(p1[0]+p2[0])/2,my=(Math.min(p1[1],lvl)+Math.min(p2[1],lvl))/2,nx=(p2[1]-p1[1])/ds,ny=-(p2[0]-p1[0])/ds,q=my*nx-mx*ny;
+    Bq+=0.5*rho*1.0*ds*dx*Math.pow(Math.abs(q),3);}}}
+ /* Flossen/Kiel/Ruder/Bombe als Platten beim Rollen */
+ if(mod.lat.Af>0){const arm=Math.abs(mod.lat.yf)+0.01;Bq+=0.5*rho*1.2*mod.lat.Af*Math.pow(arm,3);}
+ return {A,B,Bq};}
+
+/* ---------- Zeitsimulation (schrittweise) ---------- */
+function sgStart(mod,sc,opt){opt=opt||{};
+ const Vw=opt.V!=null?opt.V:sgFahrt(mod,sc);
+ const E=sgWellen(sc,Vw),W=sgWelleFn(E.comps);
+ const gl=sgGleichgewicht(mod,sc,Vw,{}),q0r=sgGleichgewicht(mod,sc,Vw,{ohneWind:true});
+ if(!gl.ok&&gl.sinkt)return {fehler:'Das Boot schwimmt nicht: Gewicht größer als die Verdrängung bis zur Deckskante.'};
+ const qs=gl.q.slice(),C=sgRueck(mod,q0r.q);
+ const wsum=E.comps.reduce((a,c)=>a+c.a*c.a,0),wpk=wsum>0?E.comps.reduce((a,c)=>a+Math.abs(c.we)*c.a*c.a,0)/wsum:0,wn0=Math.sqrt(Math.max(1e-6,C[0][0]/(mod.m*1.5)));
+ const wref=sgClamp(wpk>0?wpk:wn0,0.5*wn0,3*wn0);
+ sgHydro(mod,qs,null,0);const AB=sgMatrizen(mod,qs,wref);
+ for(const S of mod.sec)S._f=sgFaktor(E.comps,S._d||0.01);
+ const Mm=[[mod.m+AB.A[0][0],AB.A[0][1],AB.A[0][2]],[AB.A[1][0],mod.Ix+AB.A[1][1],AB.A[1][2]],[AB.A[2][0],AB.A[2][1],mod.Iy+AB.A[2][2]]],Mi=sgInv3(Mm);
+ if(!Mi)return {fehler:'Massenmatrix nicht lösbar.'};
+ const per=(c,m)=>c>0&&m>0?2*Math.PI/Math.sqrt(c/m):Infinity,nat={Tz:per(C[0][0],Mm[0][0]),Tphi:per(C[1][1],Mm[1][1]),Ttheta:per(C[2][2],Mm[2][2])};
+ const critP=2*Math.sqrt(Math.max(1e-9,C[1][1])*Mm[1][1]),critZ=2*Math.sqrt(Math.max(1e-9,C[0][0])*Mm[0][0]),critT=2*Math.sqrt(Math.max(1e-9,C[2][2])*Mm[2][2]);
+ const Bm=[[AB.B[0][0]+0.04*critZ,AB.B[0][1],AB.B[0][2]],[AB.B[1][0],AB.B[1][1]+0.03*critP,AB.B[1][2]],[AB.B[2][0],AB.B[2][1],AB.B[2][2]+0.04*critT]],Bq=AB.Bq;
+ const wmaxE=Math.max(0.5,...E.comps.map(c=>Math.abs(c.we)));
+ const dt=opt.dt||sgClamp(Math.min(nat.Tz,nat.Tphi,nat.Ttheta,2*Math.PI/wmaxE)/20,0.004,0.06);
+ const Tges=opt.T||sc.dauer||60,warm=opt.warm!=null?opt.warm:Math.min(0.3*Tges,4*Math.max(nat.Tphi,nat.Ttheta,1));
+ const S={mod,sc,Vw,E,W,gl,qs,q0:q0r.q,C,AB,Mi,Bm,Bq,nat,dt,T:Tges,warm,t:0,q:qs.slice(),v:[0,0,0],gF:1,gAcc:0,
+  gust:(sc.wind&&sc.wind.boeen||0)/100,gRng:sgRng((sc.seed||1)*7919+13),
+  st:{n:0,maxPhi:-9,minPhi:9,maxTh:-9,minTh:9,sPhi:0,sTh:0,sZ:0,sAb:0,maxAb:0,maxAl:0,slam:0,wet:0,deckMax:0,kOut:0,kN:0,mast:0,bowOut:false,inst:false,maxZ:-9,minZ:9},reihe:opt.reihe?{t:[],z:[],phi:[],th:[]}:null,fo:null,acc:[0,0,0]};
+ S.accel=function(tt,q,v,gf,keep){const h=sgHydro(mod,q,W,tt),e=sgExtern(mod,sc,q,Vw,gf);
+  let f0=h.Fz+h.rz,f1=-h.Mx+h.rx+e.Mx,f2=h.My+h.ry+e.My;
+  f0-=Bm[0][0]*v[0]+Bm[0][1]*v[1]+Bm[0][2]*v[2];f1-=Bm[1][0]*v[0]+Bm[1][1]*v[1]+Bm[1][2]*v[2]+Bq*Math.abs(v[1])*v[1];f2-=Bm[2][0]*v[0]+Bm[2][1]*v[1]+Bm[2][2]*v[2];
+  if(keep)S.fo={h,e};
+  return [Mi[0][0]*f0+Mi[0][1]*f1+Mi[0][2]*f2,Mi[1][0]*f0+Mi[1][1]*f1+Mi[1][2]*f2,Mi[2][0]*f0+Mi[2][1]*f1+Mi[2][2]*f2];};
+ S.step=function(){const dt=S.dt,tt=S.t,q=S.q,v=S.v;
+  if(S.gust>0){S.gAcc+=(S.gRng()*2-1)*Math.sqrt(dt)*0.9;S.gAcc*=Math.exp(-dt/5);S.gF=Math.max(0.2,1+S.gust*S.gAcc*2.2);}
+  const a1=S.accel(tt,q,v,S.gF,true);
+  const qp=[q[0]+v[0]*dt,q[1]+v[1]*dt,q[2]+v[2]*dt],vp=[v[0]+a1[0]*dt,v[1]+a1[1]*dt,v[2]+a1[2]*dt],a2=S.accel(tt+dt,qp,vp,S.gF,false);
+  for(let i=0;i<3;i++){q[i]+=(v[i]+vp[i])/2*dt;v[i]+=(a1[i]+a2[i])/2*dt;}
+  q[1]=sgClamp(q[1],-3.1,3.1);q[2]=sgClamp(q[2],-1.4,1.4);
+  const st=S.st;
+  if(!(isFinite(q[0])&&isFinite(q[1])&&isFinite(q[2]))){st.inst=true;S.t=1e9;return;}
+  S.t+=dt;S.acc=a1;
+  if(tt<S.warm)return;
+  const phi=q[1],th=q[2];st.n++;
+  st.sPhi+=Math.pow(phi-qs[1],2);st.sTh+=Math.pow(th-qs[2],2);st.sZ+=Math.pow(q[0]-qs[0],2);
+  if(phi>st.maxPhi)st.maxPhi=phi;if(phi<st.minPhi)st.minPhi=phi;if(th>st.maxTh)st.maxTh=th;if(th<st.minTh)st.minTh=th;
+  if(q[0]-qs[0]>st.maxZ)st.maxZ=q[0]-qs[0];if(q[0]-qs[0]<st.minZ)st.minZ=q[0]-qs[0];
+  const xb=mod.sec[0].xr,ab=Math.abs(a1[0]+a1[2]*xb)/SG_G;if(ab>st.maxAb)st.maxAb=ab;st.sAb+=ab*ab;
+  if(mod.mast){const hm=mod.mast.y,al=Math.abs(a1[1]*hm*Math.cos(phi)+SG_G*Math.sin(phi))/SG_G;if(al>st.maxAl)st.maxAl=al;
+   const Zm=hm*Math.cos(phi)-mod.mast.s*Math.sin(phi)+q[0]+mod.mast.xr*Math.sin(th);if(Zm<0.02)st.mast++;}
+  if(S.fo&&S.fo.h.deck>0){st.wet++;if(S.fo.h.deckMax>st.deckMax)st.deckMax=S.fo.h.deckMax;}
+  {const S0=mod.sec[0];let ymin=1e9;for(const p of S0.poly)if(p[1]<ymin)ymin=p[1];
+   const w=W(tt,S0.xr,0,null),keelZ=q[0]+S0.xr*Math.sin(th)+ymin*Math.cos(phi),out0=keelZ>w[0];
+   if(out0)st.bowOut=true;else if(st.bowOut){st.bowOut=false;if(Math.abs(v[0]+S0.xr*v[2]-w[2])>0.093*Math.sqrt(SG_G*mod.L))st.slam++;}}
+  for(const tf of mod.tief){const ps=tf.s*Math.cos(phi)+tf.y*Math.sin(phi),py=tf.y*Math.cos(phi)-tf.s*Math.sin(phi),w=W(tt,tf.xr,ps,null);st.kN++;if(q[0]+tf.xr*Math.sin(th)+py>w[0])st.kOut++;}
+  if(S.reihe&&(st.n%Math.max(1,Math.round(0.05/dt))===0)){const r=S.reihe;r.t.push(tt-S.warm);r.z.push(q[0]-qs[0]);r.phi.push(phi/SGd);r.th.push(th/SGd);}};
+ S.ergebnis=function(){const st=S.st,nn=Math.max(1,st.n),T=S.T;
+  return {V:Vw,T,dt,warm,nat,E:E.info,statPhi:qs[1]/SGd,statTh:qs[2]/SGd,ruheTh:q0r.q[2]/SGd,
+   maxPhi:st.maxPhi/SGd,minPhi:st.minPhi/SGd,maxTh:st.maxTh/SGd,minTh:st.minTh/SGd,rmsPhi:Math.sqrt(st.sPhi/nn)/SGd,rmsTh:Math.sqrt(st.sTh/nn)/SGd,rmsZ:Math.sqrt(st.sZ/nn),
+   hubZ:st.maxZ-st.minZ,maxAbug:st.maxAb,rmsAbug:Math.sqrt(st.sAb/nn),maxAmast:st.maxAl,slamMin:st.slam/(Math.max(1,T)/60),deckNass:st.wet/nn,deckMax:st.deckMax,kielAus:st.kN?st.kOut/st.kN:0,
+   mastWasser:st.mast/nn,kenter:st.inst||Math.abs(st.maxPhi)>1.6||Math.abs(st.minPhi)>1.6,instabil:st.inst,reihe:S.reihe,
+   kenn:{GM:C[1][1]/(mod.m*SG_G),Cz:C[0][0],Cphi:C[1][1],Ctheta:C[2][2],GML:C[2][2]/(mod.m*SG_G),zetaPhi:(Bm[1][1])/critP,zetaTheta:Bm[2][2]/critT,zetaZ:Bm[0][0]/critZ}};};
+ return S;}
+function sgLauf(mod,sc,opt){const S=sgStart(mod,sc,opt);if(S.fehler)return S;const n=Math.ceil((S.T+S.warm)/S.dt);for(let i=0;i<n&&S.t<1e8;i++)S.step();return S.ergebnis();}
+
+/* ---------- Stabilitätskurve und Windgrenze ---------- */
+function sgGZ(mod,sc,Vw){const kurve=[];let q=[0,0,0];
+ for(let a=0;a<=130;a+=5){const g=sgGleichgewicht(mod,sc,Vw,{fixPhi:a*SGd,ohneWind:true,q0:q});q=g.q.slice();const h=sgHydro(mod,q,null,0);kurve.push([a,h.Mx/(mod.m*SG_G)]);}
+ let mx=[0,0],avs=null;for(let i=0;i<kurve.length;i++){const [a,g]=kurve[i];if(g>mx[1])mx=[a,g];if(avs==null&&i>0&&g<0&&kurve[i-1][1]>=0){const [a0,g0]=kurve[i-1];avs=a0+(a-a0)*g0/(g0-g);}}
+ return {kurve,mx,avs};}
+function sgStatKraeng(mod,sc,W,richtung,seed){const s2=Object.assign({},sc,{wind:Object.assign({},sc.wind,{v:W,richtung})}),V=sc.fahrt&&sc.fahrt.auto===false?(sc.fahrt.v||0):sgFahrt(mod,s2),g=sgGleichgewicht(mod,s2,V,{});return {phi:g.q[1]/SGd,th:g.q[2]/SGd,V,ok:g.ok};}
+function sgWindGrenze(mod,sc,richtung,phiMax,boeFaktor){/* größter wahrer Wind (m/s), bei dem die Krängung (mit Böenfaktor) ≤ phiMax bleibt */
+ const f=W=>Math.abs(sgStatKraeng(mod,sc,W*(boeFaktor||1),richtung).phi);let lo=0,hi=45;if(f(hi)<=phiMax)return hi;for(let k=0;k<20;k++){const mid=(lo+hi)/2;if(f(mid)<=phiMax)lo=mid;else hi=mid;}return lo;}
+
+
+/* ================= Seegang: Anbindung an die App ================= */
+const SGS={res:null,scan:{},laeuft:false,abbruch:false,kenn:null,prog:'',box:null};
+const SGV={on:false,S:null,mesh:null,hud:null,speed:1,pause:false,hudT:0};
+function sgVorgabe(Lm){const lam=+(Lm*1.5).toPrecision(2),H=+(lam/24).toPrecision(2),w=+Math.min(14,1.2+1.6*Math.sqrt(Lm)).toFixed(1);
+ return {welle:{art:'unregelmaessig',H,lam,richtung:0,streu:25},duenung:{an:false,H:+(H*0.6).toPrecision(2),lam:+(lam*2.2).toPrecision(2),richtung:90},
+  wind:{v:w,richtung:50,boeen:20},strom:{an:false,v:+Math.min(1.5,0.3*Math.sqrt(Lm)).toFixed(2),richtung:0},segel:'getrimmt',segelProzent:100,
+  fahrt:{auto:true,v:+(0.9*Math.sqrt(Lm)).toFixed(2)},dauer:0,seed:3,grenzen:{phi:30,th:20}};}
+function SGP(){if(!P.seegang||typeof P.seegang!=='object')P.seegang={};const s=P.seegang,v=sgVorgabe((+P.rumpf.L||1000)/1000);
+ for(const k in v){if(s[k]===undefined)s[k]=JSON.parse(JSON.stringify(v[k]));else if(v[k]&&typeof v[k]==='object')for(const j in v[k])if(s[k][j]===undefined)s[k][j]=v[k][j];}return s;}
+function sgSzen(over){const s=JSON.parse(JSON.stringify(SGP()));s.nKomp=14;if(over)Object.assign(s,over);
+ if(!(s.dauer>0))s.dauer=sgClamp(45*Math.sqrt(2*Math.PI*Math.max(0.05,s.welle.lam)/SG_G),20,300);return s;}
+
+/* ---- Rohdaten aus dem Modell ---- */
+function sgDaten(){if(!M||!(M.masse>0)||M.nurBauteil||P.rumpf.scanLeer)return null;
+ try{const L=+P.rumpf.L,N=18,zw0=-(+P.lage.hoehe||0),sec=[];let ymin=1e9,ymax=-1e9;
+  for(let i=0;i<N;i++){const u=(i+0.5)/N,pts=hullSec(u,12).map(([y,b])=>[Math.max(0.0005,b/1000),y/1000]);for(const p of pts){ymin=Math.min(ymin,p[1]);ymax=Math.max(ymax,p[1]);}
+   sec.push({xf:(L/2-u*L)/1000,poly:pts.concat(pts.slice().reverse().map(p=>[-p[0],p[1]]))});}
+  const xf=x=>(L/2-x)/1000,teile=M.teile.filter(t=>t.m>0).map(t=>({m:t.m/1000,xf:xf(t.x),y:t.y/1000,s:(t.s||0)/1000,dx:(t.bx||0)/1000,dy:(t.by||0)/1000,ds:(t.bs||0)/1000}));
+  const anh=anhaenge(1e9).map(a=>({V:a.V/1e9,xf:xf(a.x),y:a.y/1000,s:0}));
+  const ce=segelSP(),segel=M.segel>0?{A:M.segel/1e4,xf:ce?xf(ce.x):0,y:ce?ce.y/1000:0.5*M.hoehe/1000,s:0}:null;
+  /* Windangriffsfläche über Wasser aus den Teilmaßen (grobe Näherung) und höchster Punkt */
+  let Aly=0,Afr=0,cx=0,cy=0,top=null;const fl=ty=>({rumpf:[0.7,0.55],aufbau:[0.6,0.6],kasten:[0.6,0.6],verdeck:[0.6,0.6],platte:[0.5,0.5],rohr:[0.15,0.15],reling:[0.15,0.15],profil:[0.5,0.5],bombe:[0.6,0.6]})[ty];
+  const addBox=(bx,ty)=>{const f=fl(ty);if(!f)return;const yt=bx.max.y*1000,yb=Math.max(bx.min.y*1000,zw0),h=yt-yb;if(h<=0)return;const len=(bx.max.z-bx.min.z)*1000,wid=(bx.max.x-bx.min.x)*1000,a1=len*h*f[0]/1e6,a2=wid*h*f[1]/1e6;
+   Aly+=a1;Afr+=a2;cx+=(a1+a2)*((bx.min.z+bx.max.z)/2*1000+L/2);cy+=(a1+a2)*(yb+h/2);};
+  if(M.hullBox)addBox(M.hullBox,'rumpf');
+  const tief=[];let Af=0,Afy=0;
+  for(const id in PB){const p=(built[id]||{}).p;if(!p||p.aus)continue;const bx=PB[id];
+   if(p.typ!=='segel'&&p.typ!=='rumpf')addBox(bx,p.typ);
+   if((p.typ==='rohr'||p.typ==='segel')&&(!top||bx.max.y>top.max.y))top=bx;
+   if((p.typ==='profil'&&p.lage!=='waagerecht')||p.typ==='bombe'||p.typ==='kiel'){const yb=bx.min.y*1000;if(yb<zw0-1)tief.push({name:p.name,xf:xf((bx.min.z+bx.max.z)/2*1000+L/2),s:(bx.min.x+bx.max.x)/2,y:yb/1000});
+    if(p.typ==='profil'||p.typ==='bombe'){const a=((bx.max.z-bx.min.z)*(Math.min(bx.max.y*1000,zw0)-yb)/1000)*0.6;if(a>0){Af+=a;Afy+=a*(yb+Math.min(bx.max.y*1000,zw0))/2;}}}}
+  tief.sort((a,b)=>a.y-b.y);
+  const wind=(Aly+Afr)>0?{Aly,Afr,xf:xf(cx/(Aly+Afr)),y:cy/(Aly+Afr)/1000,s:0}:null;
+  const lat=lateral(zw0),hy=hydro(zw0);
+  const dd={L:L/1000,Lwl:(hy.lwl||L*0.9)/1000,kat:katH()/1000,dx:L/1000/N,T:M.tiefgang/1000,H:ymax-ymin,rho:rho()*1000,sec,anh,teile,segel,wind,tief:tief.slice(0,6),
+   mast:top?{y:top.max.y,xf:xf((top.min.z+top.max.z)/2*1000+L/2),s:0}:null,
+   lat:lat?{xf:xf(lat.x),y:lat.y/1000,A:lat.A/1e6,Af:Af/1e6,yf:Af>0?Afy/Af/1000:lat.y/1000}:null,foiler:P.klasse==='moth'||/foil|moth|imoca/i.test((P.name||'')+P.klasse)};
+  return dd;}catch(e){console.warn('Seegang-Daten',e);return null;}}
+function sgMod(ov){const d=sgDaten();return d?sgModell(d,ov):null;}
+const sgR=(v,n=1)=>+(+v).toFixed(n);
+function sgRisiko(r,g){const phi=Math.max(Math.abs(r.maxPhi),Math.abs(r.minPhi))/g.phi,th=Math.max(Math.abs(r.maxTh),Math.abs(r.minTh))/g.th,nass=r.deckNass/0.15,slam=r.slamMin*((r.E[0]&&r.E[0].Tp)||1)/60/1.5,mast=r.mastWasser>0.005?1.4:0,k=r.kenter?2:0;
+ const arr=[['Krängung',phi],['Nicken',th],['Deck unter Wasser',nass],['Slamming',slam],['Mast im Wasser',mast],['Kenterung',k]];arr.sort((a,b)=>b[1]-a[1]);return {r:arr[0][1],grund:arr[0][0],t:arr};}
+const sgFarbe=r=>{const h=sgClamp(130-r*110,0,130);return 'hsl('+h+',70%,'+(r>1?42:46)+'%)';};
+const sgWait=()=>new Promise(r=>setTimeout(r,0));
+
+/* ---- Auswertung eines Szenarios ---- */
+function sgHinweise(mod,r,sc){const h=[],E=r.E[0];
+ const sw=sgWellen(sc,r.V),cs=sw.comps,es=cs.reduce((a,c)=>a+c.a*c.a,0)||1,we=cs.reduce((a,c)=>a+Math.abs(c.we)*c.a*c.a,0)/es,Te=we>0?2*Math.PI/we:null,mu=(sc.welle.richtung||0);
+ if(Te){const nt=r.nat,ra=(a,b)=>Math.abs(a-b)/b;
+  if(ra(Te,nt.Tphi)<0.2)h.push('Roll-Resonanz: Begegnungsperiode '+sgR(Te,2)+' s liegt nahe an der Roll-Eigenperiode '+sgR(nt.Tphi,2)+' s.');
+  if(ra(Te,nt.Ttheta)<0.2)h.push('Nick-Resonanz: Begegnungsperiode '+sgR(Te,2)+' s liegt nahe an der Nick-Eigenperiode '+sgR(nt.Ttheta,2)+' s.');
+  if(ra(Te,nt.Tz)<0.2)h.push('Tauch-Resonanz: Begegnungsperiode nahe an der Tauch-Eigenperiode '+sgR(nt.Tz,2)+' s.');
+  if(Math.abs(Math.cos(mu*SGd))>0.5&&ra(Te,nt.Tphi/2)<0.15)h.push('Parametrisches Rollen möglich (Begegnungsperiode ≈ halbe Roll-Eigenperiode).');}
+ if(E){if(E.H/E.lam>1/9)h.push('Sehr steile Wellen (H/λ = 1/'+sgR(E.lam/E.H,0)+'): sie brechen in der Natur ab etwa 1/7.');
+  if(Math.cos(mu*SGd)<-0.5&&r.V>0.7*E.c*(-Math.cos(mu*SGd)))h.push('Surfen/Querschlagen: Fahrt '+sgR(r.V,2)+' m/s ist nah an der Wellengeschwindigkeit '+sgR(E.c,2)+' m/s.');
+  if(E.lam>4*mod.L&&E.H/E.lam<1/30)h.push('Sehr lange, flache Dünung: das Boot folgt der Welle, kaum Beschleunigung.');}
+ if(r.kenter)h.push('KENTERUNG: Krängung über 90° erreicht.');
+ if(Math.abs(r.statPhi)>sc.grenzen.phi)h.push('Schon die Windkrängung (' +sgR(Math.abs(r.statPhi),0)+'°) liegt über dem Grenzwert – Segelfläche verkleinern oder Ballast erhöhen.');
+ if(r.deckNass>0.05)h.push('Deck/Bordkante '+sgR(r.deckNass*100,0)+' % der Zeit unter Wasser – Überfluten (bei offenem Boot Wassereinbruch).');
+ if(r.slamMin>10)h.push('Häufiges Slamming (~'+sgR(r.slamMin,0)+' je Minute): Bug taucht aus dem Wasser und schlägt ein.');
+ if(r.kielAus>0.03)h.push('Kiel/Ruder/Bombe tauchen '+sgR(r.kielAus*100,0)+' % der Zeit aus dem Wasser (Strömungsabriss, Ruderwirkung weg).');
+ if(r.mastWasser>0.005)h.push('Mastspitze berührt zeitweise das Wasser.');
+ if(mod.d.foiler)h.push('Foiler: Flug und Foil-Auftrieb werden nicht berechnet, nur Verdrängerfahrt.');
+ return h;}
+function sgAuswerten(over,reihe){const mod=sgMod();if(!mod)return {fehler:'Bitte Teilgewichte eintragen (Rumpf braucht Masse) – dann kann simuliert werden.'};
+ const sc=sgSzen(over),r=sgLauf(mod,sc,{reihe:!!reihe});if(r.fehler)return r;r.risiko=sgRisiko(r,sc.grenzen);r.hinweise=sgHinweise(mod,r,sc);r.sc=sc;return r;}
+
+/* ---- Kennwerte (ruhiges Wasser) ---- */
+function sgKennwerte(){const mod=sgMod();if(!mod)return null;
+ const sc={welle:{H:0,lam:1,art:'regelmaessig',richtung:0},wind:{v:0,richtung:0},segel:'aus',fahrt:{auto:false,v:0},strom:{an:false}};
+ const S=sgStart(mod,sc,{T:1,warm:0});if(S.fehler)return {fehler:S.fehler};const e=S.ergebnis();
+ const ky=Math.sqrt(mod.Iy/mod.m),kx=Math.sqrt(mod.Ix/mod.m);
+ return {mod,m:mod.m,GM:e.kenn.GM,GML:e.kenn.GML,Tphi:e.nat.Tphi,Ttheta:e.nat.Ttheta,Tz:e.nat.Tz,zeta:e.kenn.zetaPhi,trimm:e.ruheTh,tauchen:S.qs[0],ky:ky/mod.L,kx,xg:mod.xg,yg:mod.yg,sg:mod.sg};}
+
+/* ---- Scans ---- */
+function sgSzenKurz(over){const s=sgSzen(over);s.nKomp=9;s.dauer=sgClamp(s.dauer*0.6,15,100);return s;}
+async function sgScanWL(mod,sc0){const g=sc0.grenzen,dirs=[0,30,60,90,120,150,180,210,240,270,300,330],Lm=mod.L,fl=[0.4,0.7,1,1.5,2.2,3.5],val=[],n=dirs.length*fl.length;let i=0;
+ for(const d of dirs){const row=[];for(const f of fl){if(SGS.abbruch)return null;const lam=f*Lm,s=sgSzenKurz({});s.welle=Object.assign({},s.welle,{lam,H:Math.min(sc0.welle.H,lam/10),richtung:d});s.duenung=Object.assign({},s.duenung,{an:false});
+   const r=sgLauf(mod,s,{});row.push(r.fehler?null:{r:sgRisiko(r,g).r,grund:sgRisiko(r,g).grund,phi:Math.max(Math.abs(r.maxPhi),Math.abs(r.minPhi)),th:Math.max(Math.abs(r.maxTh),Math.abs(r.minTh)),kenter:r.kenter});i++;SGS.prog='Wellen ('+i+'/'+n+')';sgProg();await sgWait();}val.push(row);}
+ return {dirs,laengen:fl.map(f=>f*Lm),f:fl,val,H:sc0.welle.H};}
+async function sgScanWind(mod,sc0){const g=sc0.grenzen,dirs=[],faktoren=[0.4,0.7,1,1.3,1.7,2.2];for(let a=0;a<360;a+=15)dirs.push(a);const val=[];
+ const boe=1+(sc0.wind.boeen||0)/100*0.8;
+ for(const d of dirs){const row=[];for(const f of faktoren){const r=sgStatKraeng(mod,sc0,sc0.wind.v*f*boe,d);row.push({phi:Math.abs(r.phi),th:r.th,r:Math.abs(r.phi)/g.phi,V:r.V});}val.push(row);}
+ const grenzen=[];for(const d of [30,45,60,90,120,150,180,210,270,315]){if(SGS.abbruch)return null;grenzen.push([d,sgWindGrenze(mod,sc0,d,g.phi,boe)]);SGS.prog='Windgrenzen';sgProg();await sgWait();}
+ return {dirs,faktoren,werte:faktoren.map(f=>sgR(sc0.wind.v*f,1)),val,grenzen,boe};}
+async function sgScanGrenzH(mod,sc0){const g=sc0.grenzen,dirs=[0,30,60,90,120,150,180,210,240,270,300,330],out=[];let i=0;
+ for(const d of dirs){let lo=0,hi=sc0.welle.lam/7,res=null;const f0=(()=>{const s=sgSzenKurz({});s.welle=Object.assign({},s.welle,{H:Math.min(0.005,hi/50),richtung:d});s.duenung=Object.assign({},s.duenung,{an:false});const r=sgLauf(mod,s,{});return r.fehler?9:sgRisiko(r,g).r;})();if(f0>=1){out.push({d,H:0,voll:false,wind:true});continue;}const f=H=>{const s=sgSzenKurz({});s.welle=Object.assign({},s.welle,{H,richtung:d});s.duenung=Object.assign({},s.duenung,{an:false});const r=sgLauf(mod,s,{});return r.fehler?9:sgRisiko(r,g).r;};
+  if(f(hi)<1)res=hi;else{for(let k=0;k<6;k++){if(SGS.abbruch)return null;const mid=(lo+hi)/2;if(f(mid)<1)lo=mid;else hi=mid;i++;SGS.prog='Grenzwellenhöhe ('+d+'°)';sgProg();await sgWait();}res=lo;}
+  out.push({d,H:res,voll:res>=sc0.welle.lam/7-1e-9});}
+ return {lam:sc0.welle.lam,out};}
+async function sgScanEmpf(sc0){const L=sgDaten();if(!L)return null;const base=sgModell(L,{}),v=[['Ausgangszustand',{}],['Schwerpunkt 3 % L nach vorn',{dxg:0.03*base.L}],['Schwerpunkt 3 % L nach achtern',{dxg:-0.03*base.L}],
+  ['Schwerpunkt 2 % L höher',{dyg:0.02*base.L}],['Schwerpunkt 2 % L tiefer',{dyg:-0.02*base.L}],['Masse +10 %',{dm:0.1}],['Gewichte näher zur Mitte (Nick-Trägheit −20 %)',{fIy:0.8}],['Gewichte weiter außen (Nick-Trägheit +20 %)',{fIy:1.2}],['Roll-Trägheit −20 % (Gewicht tiefer/mittiger)',{fIx:0.8}]];
+ const out=[];for(const [n,ov] of v){if(SGS.abbruch)return null;const m=sgModell(L,ov),r=sgLauf(m,sc0,{});if(r.fehler){out.push({n,fehler:1});continue;}const k=sgRisiko(r,sc0.grenzen);
+  out.push({n,ov,risiko:sgR(k.r,2),grund:k.grund,statPhi:sgR(r.statPhi,1),maxPhi:sgR(Math.max(Math.abs(r.maxPhi),Math.abs(r.minPhi)),1),maxTh:sgR(Math.max(Math.abs(r.maxTh),Math.abs(r.minTh)),1),rmsTh:sgR(r.rmsTh,1),aBug:sgR(r.maxAbug,2),slam:sgR(r.slamMin,0),nass:sgR(r.deckNass*100,0),Troll:sgR(r.nat.Tphi,2),Tnick:sgR(r.nat.Ttheta,2),GM:sgR(r.kenn.GM,3)});
+  SGS.prog='Empfindlichkeit '+out.length+'/'+v.length;sgProg();await sgWait();}
+ return out;}
+function sgProg(){if(SGS.box&&SGS.box.isConnected){const p=SGS.box.querySelector('.sg-prog');if(p)p.textContent=SGS.laeuft?'Rechnet … '+SGS.prog:'';}}
+
+/* ---- Zeichnen ---- */
+function sgCanvas(h,draw){const c=el('canvas',{style:'width:100%;height:'+h+'px;background:#0c1820;border-radius:6px;display:block'});
+ requestAnimationFrame(()=>{const w=c.clientWidth||320,d=window.devicePixelRatio||1;c.width=Math.round(w*d);c.height=Math.round(h*d);const x=c.getContext('2d');x.scale(d,d);draw(x,w,h);});return c;}
+function sgHeat(rows,cols,val,cell,rowLab,colLab,hh){const lm=64,tm=18;return sgCanvas(hh,(x,w,h)=>{const cw=(w-lm-4)/cols.length,ch=(h-tm-4)/rows.length;x.font='10px sans-serif';x.textBaseline='middle';
+  cols.forEach((c,j)=>{x.fillStyle='#9db2bb';x.textAlign='center';x.fillText(colLab(c),lm+cw*(j+0.5),tm/2);});
+  rows.forEach((r,i)=>{x.fillStyle='#9db2bb';x.textAlign='right';x.fillText(rowLab(r),lm-4,tm+ch*(i+0.5));
+   cols.forEach((c,j)=>{const v=cell(i,j);if(!v)return;x.fillStyle=sgFarbe(v.r);x.fillRect(lm+cw*j+1,tm+ch*i+1,cw-2,ch-2);x.fillStyle='#0c1820';x.textAlign='center';if(cw>26&&ch>11)x.fillText(v.t,lm+cw*(j+0.5),tm+ch*(i+0.5));});});});}
+function sgReihe(R){return sgCanvas(150,(x,w,h)=>{const ser=[['phi','#ff8a78','Krängung °'],['th','#f2c230','Nicken °'],['z','#7fd49b','Tauchen']],T=R.t[R.t.length-1]||1;
+  x.strokeStyle='#2b4152';x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);x.stroke();
+  for(const [k,col,lab] of ser){const a=R[k],sc=k==='z'?1:1,m=Math.max(...a.map(Math.abs),k==='z'?0.01:2);x.strokeStyle=col;x.beginPath();a.forEach((v,i)=>{const px=R.t[i]/T*w,py=h/2-v/m*(h/2-8)*(k==='z'?1:1);if(i)x.lineTo(px,py);else x.moveTo(px,py);});x.stroke();}
+  x.font='10px sans-serif';let lx=6;for(const [k,col,lab] of ser){x.fillStyle=col;x.fillText(lab+' (±'+sgR(Math.max(...R[k].map(Math.abs)),k==='z'?3:1)+(k==='z'?' m':'°')+')',lx,10);lx+=w/3;}});}
+function sgGZBild(gz){const W=320,H=140,px=a=>30+a/130*(W-40),gm=Math.max(0.01,...gz.kurve.map(q=>Math.abs(q[1]))),py=g=>H/2-g/gm*(H/2-14);
+ let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:420px;background:#0c1820;border-radius:6px"><line x1="30" y1="'+H/2+'" x2="'+(W-10)+'" y2="'+H/2+'" stroke="#3b5566"/>';
+ for(const a of [0,30,60,90,120])s+='<line x1="'+px(a)+'" y1="10" x2="'+px(a)+'" y2="'+(H-10)+'" stroke="#1d3342"/><text x="'+px(a)+'" y="'+(H-1)+'" fill="#8aa0ad" font-size="9" text-anchor="middle">'+a+'°</text>';
+ s+='<text x="4" y="14" fill="#8aa0ad" font-size="9">GZ</text><text x="4" y="'+(py(gm)+3)+'" fill="#8aa0ad" font-size="8">'+fmtN(gm,3)+' m</text><polyline fill="none" stroke="#7fd49b" stroke-width="2" points="'+gz.kurve.map(([a,g])=>px(a).toFixed(1)+','+py(g).toFixed(1)).join(' ')+'"/></svg>';
+ const d=el('div');d.innerHTML=s;return d;}
+
+/* ---- KI-Kontext ---- */
+function sgKontext(){const r=SGS.res;if(!r&&!SGS.scan.wl&&!SGS.kenn)return null;const o={hinweis:'Ergebnisse der Seegangs-Simulation (Einheiten: m, s, Grad; Krängung + = Steuerbord unten, Nicken + = Bug hoch)'};
+ try{const k=SGS.kenn;if(k&&!k.fehler)o.modell={gewicht_kg:sgR(k.m,2),schwerpunkt_ab_Bug_mm:Math.round((+P.rumpf.L)/2-k.xg*1000),schwerpunkt_hoehe_mm:Math.round(k.yg*1000),GM_quer_m:sgR(k.GM,3),GM_laengs_m:sgR(k.GML,2),Eigenperiode_Rollen_s:sgR(k.Tphi,2),Eigenperiode_Nicken_s:sgR(k.Ttheta,2),Eigenperiode_Tauchen_s:sgR(k.Tz,2),Traegheitsradius_laengs_in_L:sgR(k.ky,2),Ruhetrimm_grad:sgR(k.trimm,2)};}catch(e){}
+ if(r&&!r.fehler){const sc=r.sc;o.szenario={welle:sc.welle,duenung:sc.duenung.an?sc.duenung:null,wind_m_s:sc.wind,stroemung:sc.strom.an?sc.strom:null,segel:sc.segel,segelProzent:sc.segelProzent,fahrt_m_s:sgR(r.V,2),grenzen:sc.grenzen};
+  o.ergebnis={krängung_statisch:sgR(r.statPhi,1),krängung_min_max:[sgR(r.minPhi,1),sgR(r.maxPhi,1)],nicken_statisch:sgR(r.statTh,1),nicken_min_max:[sgR(r.minTh,1),sgR(r.maxTh,1)],rms_roll:sgR(r.rmsPhi,1),rms_nick:sgR(r.rmsTh,1),hub_m:sgR(r.hubZ,3),beschl_bug_max_g:sgR(r.maxAbug,2),beschl_mast_quer_max_g:sgR(r.maxAmast,2),slamming_je_min:sgR(r.slamMin,0),deck_unter_wasser_anteil:sgR(r.deckNass,2),kiel_aus_wasser_anteil:sgR(r.kielAus,2),kenterung:r.kenter,risikoindex:sgR(r.risiko.r,2),hauptgrund:r.risiko.grund,hinweise:r.hinweise};}
+ const wl=SGS.scan.wl;if(wl)o.matrix_wellenrichtung_x_laenge={risiko_0bis1_ok:wl.dirs.map((d,i)=>({richtung:d,risiko_je_laenge_m:wl.laengen.map((l,j)=>[sgR(l,2),wl.val[i][j]?sgR(wl.val[i][j].r,2):null])})),wellenhoehe_m:sgR(wl.H,3),hinweis:'Risiko ≥ 1 = Grenzwert überschritten'};
+ const wi=SGS.scan.wind;if(wi)o.windgrenzen_reffen={grenze_phi_grad:SGP().grenzen.phi,max_windstaerke_m_s_nach_richtung:wi.grenzen.map(([d,v])=>({richtung:d,m_s:sgR(v,1)}))};
+ const gh=SGS.scan.gh;if(gh)o.grenzwellenhoehe={wellenlaenge_m:sgR(gh.lam,2),je_richtung:gh.out.map(q=>({richtung:q.d,H_max_m:sgR(q.H,3),ohne_Grenze:q.voll,schon_durch_Wind_ueber_Grenze:!!q.wind}))};
+ const em=SGS.scan.emp;if(em)o.empfindlichkeit=em;
+ return o;}
+const SG_KI_REGELN=`SEEGANG-SIMULATION: Im Kontext kann ein Feld „seegang“ stehen (Kennwerte, Szenario, Ergebnis, Matrix Wellenrichtung × Länge, Windgrenzen, Grenzwellenhöhe, Empfindlichkeit). Wenn der Nutzer danach fragt: 1) Bewerte kurz das Verhalten (Krängung, Nicken, Slamming, Überfluten, Kiel/Ruder aus dem Wasser, Kentergefahr) und nenne die Ursache (z. B. Resonanz Begegnungs- zu Eigenperiode, zu kleines GM, zu hoher Schwerpunkt, zu große Nickträgheit, Gewicht zu weit vorn/achtern). 2) Gib Betriebsgrenzen in Worten an (Reffen ab x m/s bei Richtung y, keine Fahrt bei Wellenhöhe über z). 3) Schlage konkrete Änderungen vor und stütze dich auf die Tabelle „empfindlichkeit“ (sie zeigt, wie sich Schwerpunkt, Masse und Trägheit auswirken): Gewichte mit „verschieben“ (dx längs in mm, + = nach achtern; dy hoch; ds seitlich), Ballast/Bombe per „setzen“ (masse, laenge, y), Segelfläche oder Rigg. Ändere nur wenige, wirksame Dinge und weise darauf hin, die Simulation danach neu laufen zu lassen. Erfinde keine Simulationswerte.
+`;
+
+/* ---- 3D-Wiedergabe ---- */
+function sgLiveStart(){const mod=sgMod();if(!mod){toast('Erst Teilgewichte eintragen');return;}if(SGV.on)sgLiveStop();
+ const sc=sgSzen({});sc.dauer=1e6;const S=sgStart(mod,sc,{T:1e6,warm:0});if(S.fehler){toast(S.fehler);return;}
+ SGV.S=S;SGV.on=true;SGV.pause=false;SGV.speed=SGV.speed||1;
+ const cs=S.E.comps,Lm=mod.L,lam=Math.max(0.1,...S.E.info.map(i=>i.lam)),lamMin=Math.max(0.05,Math.min(lam,...cs.filter(c=>c.a>0.15*Math.max(...cs.map(q=>q.a))).map(c=>2*Math.PI/c.k)||[lam])),N=100;
+ const ext=sgClamp(Math.max(4*Lm,3*lam),2.2*Lm,N*lamMin/5.5);
+ const g=new THREE.PlaneGeometry(ext,ext,N,N);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,water.material);m.frustumCulled=false;m.receiveShadow=true;scene.add(m);SGV.mesh=m;
+ const hud=el('div',{style:'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;background:rgba(14,30,40,.92);border:1px solid var(--rule);border-radius:9px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:600 13px var(--f-mono);color:var(--ink)'});
+ const txt=el('span',{text:''});hud.append(txt,btn('⏸',()=>{SGV.pause=!SGV.pause;}),btn('½×',()=>{SGV.speed=0.5;}),btn('1×',()=>{SGV.speed=1;}),btn('2×',()=>{SGV.speed=2;}),btn('■ Stopp',sgLiveStop,'warn'));
+ document.body.append(hud);SGV.hud=hud;SGV.txt=txt;toast('Seegang läuft – ■ Stopp beendet die Wiedergabe');}
+function sgLiveStop(){if(!SGV.on)return;SGV.on=false;if(SGV.mesh){scene.remove(SGV.mesh);SGV.mesh.geometry.dispose();SGV.mesh=null;}if(SGV.hud){SGV.hud.remove();SGV.hud=null;}
+ world.rotation.set(0,0,(+P.lage.kraengung||0)*DEG);boat.position.set(0,(+P.lage.hoehe||0)/1000,0);boat.rotation.set((+P.lage.trimm||0)*DEG,0,0);SGV.S=null;needApply=true;}
+function sgLiveFrame(dt){const S=SGV.S;if(!S)return;
+ if(!SGV.pause){let n=Math.min(80,Math.max(1,Math.round(dt*SGV.speed/S.dt)));while(n-->0)S.step();}
+ if(S.st.inst||S.t>1e8){toast('Simulation instabil – gestoppt');sgLiveStop();return;}
+ const q=S.q,mod=S.mod,phi=q[1],th=q[2],Z=q[0],c=Math.cos(phi),s=Math.sin(phi),ct=Math.cos(th),st=Math.sin(th),xc=mod.sg,yc=mod.yg,zc=-mod.xg;
+ water.visible=false;world.rotation.set(0,0,-phi);boat.rotation.set(th,0,0);boat.position.set(-Z*s-xc,Z*c-(yc*ct-zc*st),-(yc*st+zc*ct));
+ const g=SGV.mesh.geometry,pos=g.attributes.position,cs=S.E.comps,t=S.t;
+ if(cs.length){for(let i=0;i<pos.count;i++)pos.setY(i,sgEta(cs,t,-pos.getZ(i),pos.getX(i)));pos.needsUpdate=true;g.computeVertexNormals();}
+ SGV.mesh.visible=isOn('tWater');
+ if(performance.now()-SGV.hudT>150){SGV.hudT=performance.now();SGV.txt.textContent='t '+fmtN(S.t,1)+' s · Krängung '+deg(-phi/DEG*-1)+' · Nicken '+deg(th/DEG)+' · Tauchen '+fmtN((Z-S.qs[0])*100,1)+' cm';}}
+
+/* ---- Tab ---- */
+function renderSeegang(box){SGS.box=box;const sc=SGP(),Lm=(+P.rumpf.L||1000)/1000,d=sgDaten();
+ box.append(sub('Seegang, Wind & Strömung'),note('Zeitsimulation von Tauchen, Rollen und Nicken in Wellen. Schwerpunkt, Trimm, Trägheit und Auftrieb kommen aus deinen Teilen und dem Rumpf. Wind und Strömung wirken auf Segel und Rumpf. Näherung für Verdränger – kein Ersatz für Schleppversuche.'));
+ if(!d){box.append(note(P.rumpf.scanLeer?'Bei Bauteil-Scans nicht verfügbar.':'Bitte Teilgewichte eintragen (Rumpf und Teile mit Masse) – dann kann simuliert werden.'));return;}
+ if(d.kat>0)box.append(note('Katamaran: beide Rümpfe werden einzeln berechnet; Brückendeck-Schlagen und Flugphasen fehlen.'));
+ if(d.foiler)box.append(note('Hinweis Foiler: Foil-Auftrieb und Flug werden nicht berechnet.'));
+ /* Kennwerte */
+ const kn=sgKennwerte();SGS.kenn=kn;
+ if(kn&&!kn.fehler){const gz=sgGZ(kn.mod,{},0),k=el('div',{class:'live'});k.innerHTML='<b>Kennwerte (ruhiges Wasser)</b><br>Gewicht '+fmtN(kn.m,2)+' kg · Schwerpunkt '+mm((+P.rumpf.L)/2-kn.xg*1000)+' ab Bug, '+mm(kn.yg*1000)+' Höhe<br>GM quer '+fmtN(kn.GM,3)+' m · GM längs '+fmtN(kn.GML,2)+' m · Ruhetrimm '+deg(kn.trimm)+'<br>Eigenperioden: Rollen <b>'+fmtN(kn.Tphi,2)+' s</b> · Nicken <b>'+fmtN(kn.Ttheta,2)+' s</b> · Tauchen '+fmtN(kn.Tz,2)+' s<br>Größter Hebel GZ '+fmtN(gz.mx[1],3)+' m bei '+gz.mx[0]+'°'+(gz.avs?' · Kenterwinkel '+fmtN(gz.avs,0)+'°':' · aufrichtend bis 130°');
+  box.append(k,sgGZBild(gz));}
+ else if(kn&&kn.fehler)box.append(note('⚠ '+kn.fehler));
+ /* Szenario */
+ box.append(sub('Szenario'));
+ const set=f=>()=>{const v=sgVorgabe(Lm);f(v);for(const k in v)sc[k]=v[k];changed('name');renderWin();};
+ box.append(el('div',{class:'row'},btn('Leicht',set(v=>{v.welle.H=+(v.welle.lam/36).toPrecision(2);v.wind.v=+(v.wind.v*0.55).toFixed(1);})),btn('Mäßig',set(v=>{})),btn('Rau',set(v=>{v.welle.lam=+(Lm*2).toPrecision(2);v.welle.H=+(v.welle.lam/10).toPrecision(2);v.wind.v=+(v.wind.v*1.5).toFixed(1);})),
+  btn('Quersee',set(v=>{v.welle.richtung=90;v.wind.richtung=80;})),btn('Folgesee',set(v=>{v.welle.richtung=180;v.wind.richtung=160;v.welle.lam=+(Lm*3).toPrecision(2);v.welle.H=+(v.welle.lam/14).toPrecision(2);})),
+  btn('Kreuzsee',set(v=>{v.welle.richtung=30;v.duenung.an=true;v.duenung.richtung=110;}))));
+ const w=sc.welle,du=sc.duenung,wi=sc.wind,st=sc.strom,hs=Lm<2?0.005:0.05,ls=Lm<2?0.05:0.5,lmax=Math.max(8,14*Lm);
+ box.append(pick(w,'art','Wellenart',[['unregelmaessig','Unregelmäßig (Spektrum)'],['regelmaessig','Regelmäßig (Sinus)']],'sg',v=>{w.art=v;changed('name');}),
+  num(w,'H','Wellenhöhe (Hs)',0,Math.max(0.2,w.lam/5),hs,'m','name','sg'),num(w,'lam','Wellenlänge',0.05,lmax,ls,'m','name','sg'),
+  num(w,'richtung','Wellen kommen aus (0° vorn, 90° Stb., 180° achtern)',0,359,5,'°','name','sg'),num(w,'streu','Richtungsstreuung',0,60,5,'°','name','sg'),
+  check(du,'an','Zweites Wellensystem (Dünung)','name','sg',()=>renderWin()));
+ if(du.an)box.append(num(du,'H','Dünung Höhe',0,Math.max(0.2,du.lam/5),hs,'m','name','sgd'),num(du,'lam','Dünung Länge',0.05,lmax*2,ls,'m','name','sgd'),num(du,'richtung','Dünung aus',0,359,5,'°','name','sgd'));
+ box.append(sub('Wind & Strömung'),num(wi,'v','Wahrer Wind',0,45,0.5,'m/s','name','sgw'),num(wi,'richtung','Wind kommt aus (0° vorn … 180° achtern)',0,359,5,'°','name','sgw'),num(wi,'boeen','Böigkeit',0,60,5,'%','name','sgw'),
+  check(st,'an','Strömung','name','sg',()=>renderWin()));
+ if(st.an)box.append(num(st,'v','Strömung',0,Math.max(1,Lm),0.05,'m/s','name','sgs'),num(st,'richtung','Strömung kommt aus',0,359,5,'°','name','sgs'),note('Strömung ändert den scheinbaren Wind (Fahrt über Grund) und macht Wellen gegen den Strom kürzer und steiler.'));
+ box.append(sub('Antrieb & Fahrt'),pick(sc,'segel','Segel',[['getrimmt','Optimal getrimmt (Segelfläche unten)'],['aus','Keine Segel (nur Windwiderstand)']],'sg',v=>{sc.segel=v;changed('name');renderWin();}),
+  num(sc,'segelProzent','Segelfläche (Reff)',10,100,5,'%','name','sg'),check(sc.fahrt,'auto','Fahrt automatisch aus Segelschub','name','sg',()=>renderWin()));
+ if(!sc.fahrt.auto)box.append(num(sc.fahrt,'v','Fahrt durchs Wasser',0,Math.max(3,3*Math.sqrt(Lm)),0.05,'m/s','name','sg'));
+ box.append(num(sc,'dauer','Simulationsdauer (0 = automatisch)',0,600,5,'s','name','sg'),num(sc,'seed','Zufallszahl (andere Welle)',1,999,1,'','name','sg'),
+  sub('Grenzwerte'),num(sc.grenzen,'phi','Zulässige Krängung',5,90,1,'°','name','sg'),num(sc.grenzen,'th','Zulässiges Nicken',3,60,1,'°','name','sg'));
+ const out=el('div',{class:'sg-out'});
+ box.append(el('div',{class:'row'},btn('▶ Live im 3D-Bild',sgLiveStart,'pri'),btn('Berechnen & auswerten',()=>{const r=sgAuswerten({},true);SGS.res=r;P.seegang.ergebnis=r.fehler?null:sgKurz(r);changed('name');sgZeigeRes(out);})),el('p',{class:'note sg-prog'}),out);
+ sgZeigeRes(out);
+ box.append(sub('Betriebsgrenzen & Empfindlichkeit'),note('Rechnet viele Szenarien durch (je nach Bootsgröße 10 bis 60 s). Die Ergebnisse gehen auch an die KI.'),
+  el('div',{class:'row'},btn('Wellenrichtung × Länge',()=>sgLauf2('wl')),btn('Wind: Richtung × Stärke',()=>sgLauf2('wind')),btn('Grenzwellenhöhe',()=>sgLauf2('gh')),btn('Empfindlichkeit',()=>sgLauf2('emp')),btn('Alles',()=>sgLauf2('alle'),'pri'),btn('Abbrechen',()=>{SGS.abbruch=true;})));
+ const sc2=el('div',{class:'sg-scan'});box.append(sc2);SGS.scanBox=sc2;sgZeigeScan();
+ box.append(sub('KI'),el('div',{class:'row'},btn('✦ KI: Ergebnisse auswerten & Verbesserungen vorschlagen',sgKiFrage,'pri'),btn('Bericht (.txt)',sgBericht)));}
+function sgKurz(r){return {V:sgR(r.V,2),statPhi:sgR(r.statPhi,1),maxPhi:sgR(r.maxPhi,1),minPhi:sgR(r.minPhi,1),maxTh:sgR(r.maxTh,1),minTh:sgR(r.minTh,1),risiko:sgR(r.risiko.r,2),grund:r.risiko.grund};}
+function sgZeigeRes(out){out.textContent='';const r=SGS.res;if(!r)return;if(r.fehler){out.append(note('⚠ '+r.fehler));return;}
+ const k=r.risiko,c=sgFarbe(k.r),d=el('div',{class:'live'});
+ d.innerHTML='<b style="color:'+c+'">Risikoindex '+fmtN(k.r,2)+(k.r>=1?' – Grenze überschritten':k.r>=0.7?' – knapp':' – ok')+'</b> (bestimmend: '+k.grund+')<br>Fahrt '+fmtN(r.V,2)+' m/s · Krängung statisch '+deg(r.statPhi)+', Bereich '+deg(r.minPhi)+' … '+deg(r.maxPhi)+'<br>Nicken statisch '+deg(r.statTh)+', Bereich '+deg(r.minTh)+' … '+deg(r.maxTh)+' · Tauchhub '+fmtN(r.hubZ*100,1)+' cm<br>Beschleunigung Bug max. '+fmtN(r.maxAbug,2)+' g · Masttopp quer max. '+fmtN(r.maxAmast,2)+' g · Slamming '+fmtN(r.slamMin,0)+'/min<br>Deck unter Wasser '+fmtN(r.deckNass*100,0)+' % · Kiel/Ruder aus dem Wasser '+fmtN(r.kielAus*100,0)+' %';
+ out.append(d);if(r.reihe)out.append(sgReihe(r.reihe));
+ if(r.hinweise&&r.hinweise.length){const u=el('ul',{class:'note',style:'margin:4px 0 0 16px'});for(const h of r.hinweise)u.append(el('li',{text:h}));out.append(u);}}
+async function sgLauf2(was){if(SGS.laeuft)return;const mod=sgMod();if(!mod){toast('Erst Teilgewichte eintragen');return;}SGS.laeuft=true;SGS.abbruch=false;const sc0=sgSzen({}),sk=sgSzenKurz({});
+ try{const L=(w)=>was===w||was==='alle';
+  if(L('wl')){const r=await sgScanWL(mod,sc0);if(r)SGS.scan.wl=r;sgZeigeScan();}
+  if(L('wind')){const r=await sgScanWind(mod,sc0);if(r)SGS.scan.wind=r;sgZeigeScan();}
+  if(L('gh')){const r=await sgScanGrenzH(mod,sc0);if(r)SGS.scan.gh=r;sgZeigeScan();}
+  if(L('emp')){const r=await sgScanEmpf(sk);if(r)SGS.scan.emp=r;sgZeigeScan();}
+ }catch(e){console.warn(e);toast('Fehler in der Rechnung: '+e.message);}
+ SGS.laeuft=false;sgProg();if(SGS.abbruch)toast('Abgebrochen');}
+function sgZeigeScan(){const b=SGS.scanBox;if(!b||!b.isConnected)return;b.textContent='';const S=SGS.scan,g=SGP().grenzen;
+ if(S.wl){b.append(sub('Risiko: Wellenrichtung × Wellenlänge'),note('Zeilen: Wellen kommen aus … ° · Spalten: Wellenlänge in m · Wellenhöhe '+fmtN(S.wl.H,3)+' m (höchstens λ/10). Zahl = größte Krängung in °, Farbe = Risiko (grün ok, rot über Grenzwert).'),
+  sgHeat(S.wl.dirs,S.wl.laengen,S.wl.val,(i,j)=>{const v=S.wl.val[i][j];return v?{r:v.r,t:v.kenter?'K!':fmtN(v.phi,0)}:null;},d=>d+'°',l=>fmtN(l,l<10?1:0),210));}
+ if(S.wind){b.append(sub('Windkrängung: Windrichtung × Windstärke'),note('Zeilen: Wind kommt aus … ° · Spalten: wahre Windstärke m/s (mit Böenzuschlag) · Zahl = statische Krängung in °.'),
+  sgHeat(S.wind.dirs,S.wind.faktoren,S.wind.val,(i,j)=>{const v=S.wind.val[i][j];return {r:v.r,t:fmtN(v.phi,0)};},d=>d+'°',(f,j)=>S.wind.werte[j],330));
+  const t=el('div',{class:'live'});t.innerHTML='<b>Reffgrenze</b> (Krängung ≤ '+g.phi+'°, mit Böen): '+S.wind.grenzen.map(([d,v])=>'aus '+d+'°: '+fmtN(v,1)+' m/s').join(' · ');b.append(t);}
+ if(S.gh){const t=el('div',{class:'live'});t.innerHTML='<b>Grenzwellenhöhe</b> bei λ = '+fmtN(S.gh.lam,2)+' m (Risiko = 1): '+S.gh.out.map(q=>'aus '+q.d+'°: '+(q.wind?'schon ohne Wellen über Grenze (Wind/Segel)':(q.voll?'> '+fmtN(q.H,2):fmtN(q.H,2))+' m')).join(' · ');b.append(sub('Wellen-Grenzen'),t);}
+ if(S.emp){b.append(sub('Empfindlichkeit (Szenario wie oben)'));const t=el('div',{class:'live'});
+  t.innerHTML=S.emp.map(e=>e.fehler?e.n+': nicht lösbar':'<b>'+e.n+'</b>: Risiko '+e.risiko+' ('+e.grund+') · Krängung max '+e.maxPhi+'° · Nicken max '+e.maxTh+'° · Bugbeschl. '+e.aBug+' g · Slam '+e.slam+'/min · Roll-T '+e.Troll+' s · Nick-T '+e.Tnick+' s').join('<br>');b.append(t);}}
+function sgBericht(){const o=sgKontext();if(!o){toast('Erst etwas berechnen');return;}ausgeben(dateiName(P.name)+' Seegang.txt',JSON.stringify(o,null,1),'text/plain');}
+async function sgKiFrage(){if(!SGS.res&&!SGS.scan.wl){const r=sgAuswerten({},false);if(r.fehler){toast(r.fehler);return;}SGS.res=r;}
+ tab='ki';renderWin();const txt='Werte die Seegangs-Simulation aus (Feld „seegang“ im Kontext): Wie verhält sich das Boot, wo liegen die Grenzen für Wind, Wellenhöhe und Wellenrichtung, und welche Änderungen an Gewichten, Schwerpunkt, Trimm oder Rigg verbessern es? Begründe mit den Zahlen.';
+ kiFragen(txt);}
+
 /* ================= Erststart-Hilfe ================= */
 (function(){const K='werftkoje-hilfe-v1',box=$('hilfe');
  const zu=()=>{box.hidden=true;try{localStorage.setItem(K,'1');}catch(e){}};
@@ -5295,7 +5758,7 @@ const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').m
  if(fly){fly.k=Math.min(1,fly.k+dt*(reduce?10:1.6));const e=fly.k<0.5?2*fly.k*fly.k:1-Math.pow(-2*fly.k+2,2)/2;cam.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(fly.k>=1)fly=null;}
  if(sel&&partMeshes[sel]){selBox.makeEmpty();for(const m of partMeshes[sel])selBox.expandByObject(m);selHelper.visible=!selBox.isEmpty();}else selHelper.visible=false;
  try{auswahlZeichnen();magPflege();}catch(e){}const moved=controls.update();wasserTakt();
- const ruhe=!moved&&!anim&&!fly&&!FOTO.live&&now-lastAct>2500;
+ if(SGV.on)sgLiveFrame(dt);const ruhe=!moved&&!anim&&!SGV.on&&!fly&&!FOTO.live&&now-lastAct>2500;
  if(!ruhe||now-lastDraw>1000){lastDraw=now;renderer.render(scene,cam);}})(last);
 </script>
 
