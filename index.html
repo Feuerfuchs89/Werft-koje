@@ -751,6 +751,7 @@ const KLASSEN={
   imoca:{name:'IMOCA 60 (Klassenrahmen)',breiteRumpf:true,regeln:{loa:18280,breite:5850,tiefgang:4500,hoehe:29000}},
   ixylon:{name:'Ixylon (Einheitsklasse, Daten laut Bedienungsanleitung)',regeln:{loa:5100,breite:1800,tiefgang:820,segel:125000}},
   topcatk2:{name:'Skua V1 (Kat, Maße wie Topcat K2)',regeln:{loa:5170,breite:2440,segel:177000}},
+  saildrone:{name:'Saildrone RC (Modell 1 m, eigene Konstruktion)',regeln:{}},
   frei:{name:'Freie Konstruktion',regeln:{}}
 };
 function base(typ,name,o){return Object.assign({id:uid(),typ,name,parent:null,x:0,y:0,s:0,achse:'y',winkel:0,drehX:0,drehY:0,drehZ:0,antrieb:null,farbe:'#d9dde0',masse:0,anker:[0,0,0]},o);}
@@ -1269,7 +1270,71 @@ function tplGorchFock(){const L=81780,WL=4800,X=p=>Math.round(L-p),Y=h=>Math.rou
  return{v:1,name:'Gorch Fock',klasse:'gorchfock',rumpf:R,lage:{hoehe:0,kraengung:0,trimm:0,hMin:-1500,hMax:1500},
   steuer:[{id:'ruder',name:'Ruder',min:-35,max:35,wert:0,einheit:'°'},{id:'schot',name:'Vor- und Stagsegel (Schot)',min:0,max:80,wert:12,einheit:'°'},{id:'besanschot',name:'Besan (Schot)',min:0,max:80,wert:12,einheit:'°'}],
   teile,verbindungen:[],linien:[]};}
+/* Saildrone-Nachbau als RC-Modell, 1,00 m lang (Vorbild: Saildrone Explorer, rund 7 m, Maßstab etwa 1:7).
+   Stufe 1: reines RC-Boot, Ruder und Flügelwinkel per Fernsteuerung. Stufe 2: Sensoren und Regelung (Teile mit „Stufe 2“ im Namen).
+   Flügelsegel = Rohr mit Flügelquerschnitt (Drehpunkt bei 30 % der Sehne), Heckflosse und Gegengewicht hängen am Flügel. */
+function tplSaildrone(){
+ const L=1000,deck=x=>58+15*Math.pow(1-x/L,2);
+ const WX=428,WY=61,WH=670,BY=WY+Math.round(WH*0.6),TX=720,GA=120,T=[];
+ const R={L,B:170,Bpos:50,H:58,sprung:15,T:52,seite:30,bug:10,spiegel:20,boden:35,wolbung:10,masse:400,farbe:'#14375e',deckFarbe:'#f2f3f2',farbeUnten:'#1a1d22'};
+ const fp=(u,h)=>{const x=Math.round(u*L);return [x,Math.round(h*deck(x))];};
+ /* Farbdesign im Stil der Malizia-Seaexplorer: großes hellblaues Feld vorn, gelbes Trapez mittschiffs, weißer Zierstreifen am Deck.
+    Der Rumpf ist dunkelblau statt schwarz, damit er auf dem dunklen Hintergrund gut sichtbar bleibt. */
+ R.felder=[{name:'Hellblaues Feld vorn',farbe:'#2fb4ec',pts:[fp(0.085,1.06),fp(0.44,1.06),fp(0.405,-0.02),fp(0.3,-0.02),fp(0.2,0.26),fp(0.12,0.56)]},
+  {name:'Gelbes Feld mittschiffs',farbe:'#ffc61a',pts:[fp(0.468,1.06),fp(0.555,1.06),fp(0.645,-0.02),fp(0.432,-0.02)]},
+  {name:'Weißer Keil achtern',farbe:'#f5f7f8',pts:[fp(0.80,1.06),fp(0.86,1.06),fp(0.80,-0.02),fp(0.75,-0.02)]}];
+ R.streifen=[{name:'Weißer Zierstreifen am Deck',x0:0,x1:L,abDeck:6,d0:2,d1:5,farbe:'#f5f7f8'}];
+ const add=(typ,name,o)=>{const t=base(typ,name,o);T.push(t);return t;};
+ const luke=(name,o)=>{const t=Object.assign(typDefaults('ausschnitt',R),{name,ort:'deck',form:'std',s:0,y:0,eck:25,winkel:0,spiegel:false,suell:3,dicke:2,doppler:6,deckel:true,farbe:'#ff8a00'},o);T.push(t);return t;};
+ /* Unterwasser */
+ add('profil','Kielflosse',{id:'kiel',x:440,y:-44,lage:'senkrecht',spann:380,sehneWurzel:92,sehneSpitze:58,dicke:10,naca:'0010',pfeil:97,drehpunkt:25,farbe:'#2a84b8',masse:130});
+ add('bombe','Bleibombe',{id:'bombe',x:551,y:-428,laenge:230,durchm:40,blei:true,farbe:'#8a959d'});
+ add('profil','Ruderblatt',{id:'ruderblatt',x:920,y:-24,lage:'senkrecht',spann:130,sehneWurzel:70,sehneSpitze:50,dicke:10,naca:'0010',pfeil:12,drehpunkt:25,antrieb:drv('teil:ruderservo',1,0,-40,40),anker:[0,30,20],farbe:'#2a84b8',masse:20});
+ add('servo','Ruderservo',{id:'ruderservo',x:860,y:-6,laenge:40,breite:20,hoehe:38,arm:20,antrieb:drv('steuer:ruder',1,0,-45,45),anker:[0,4,20],farbe:'#1b2024',masse:25});
+ /* Flügelsegel: Servo im Rumpf dreht über eine Achse den ganzen Flügel */
+ add('servo','Flügelservo (Metallgetriebe)',{id:'fluegelservo',x:WX,y:6,laenge:40,breite:20,hoehe:38,arm:22,antrieb:drv('steuer:fluegel',1,0,-100,100),anker:[0,4,22],farbe:'#1b2024',masse:60});
+ add('rohr','Flügelachse (Carbon 6 mm)',{id:'achse',parent:'fluegel',x:WX,y:46,s:0,x2:WX,y2:WY+60,s2:0,durchm:6,farbe:'#1b2024',masse:15});
+ add('rohr','Flügelsegel (Wing Sail)',{id:'fluegel',x:WX,y:WY,s:0,x2:WX,y2:WY+WH,s2:0,durchm:32,querschnitt:'fluegel',tiefe:500,spitze:60,verjAb:0,achse:'y',antrieb:drv('teil:fluegelservo',1,0,-100,100),farbe:'#e2562c',masse:200});
+ add('rohr','Heckausleger',{id:'ausleger',parent:'fluegel',x:500,y:BY,s:0,x2:TX,y2:BY,s2:0,durchm:5,farbe:'#1b2024',masse:20});
+ add('rohr','Heckflosse (Tail)',{id:'heckflosse',parent:'fluegel',x:TX,y:BY-125,s:0,x2:TX,y2:BY+125,s2:0,durchm:15,querschnitt:'fluegel',tiefe:500,spitze:100,verjAb:0,achse:'y',antrieb:drv('teil:heckservo',1,0,-40,40),farbe:'#e2562c',masse:25});
+ add('servo','Heckservo (Stufe 2)',{id:'heckservo',parent:'fluegel',x:620,y:BY-14,laenge:28,breite:12,hoehe:28,arm:14,antrieb:drv('steuer:heck',1,0,-40,40),anker:[0,4,14],farbe:'#1b2024',masse:9});
+ add('rohr','Windgeber-Mast (Stufe 2)',{id:'windmast',parent:'fluegel',x:WX,y:WY+WH,s:0,x2:WX,y2:WY+WH+50,s2:0,durchm:5,farbe:'#c9d1d6',masse:10});
+ add('kasten','Windgeber (Stufe 2)',{id:'windgeber',parent:'fluegel',x:WX,y:WY+WH+45,laenge:36,breite:6,hoehe:20,farbe:'#2f7d4f',masse:20});
+ /* Gegengewicht: Flügel samt Heckausleger wird um die Drehachse ausgewuchtet (Moment aller Teile / Hebelarm) */
+ const mom=200*18+20*((500+TX)/2-WX)+25*(TX-WX+15)+9*(620-WX)+8*(-GA/2);
+ const gm=Math.round(mom/GA);
+ add('rohr','Gegengewichts-Ausleger',{id:'gausleger',parent:'fluegel',x:WX,y:BY,s:0,x2:WX-GA,y2:BY,s2:0,durchm:5,farbe:'#1b2024',masse:8});
+ add('kasten','Gegengewicht (Blei, '+gm+' g)',{id:'gegengewicht',parent:'fluegel',x:WX-GA,y:BY-15,laenge:28,breite:14,hoehe:30,farbe:'#4a5258',masse:gm});
+ /* Elektronik Stufe 1 (RC) */
+ add('kasten','Akku LiPo 2S 2200 mAh',{id:'akku',x:265,y:-20,laenge:115,breite:35,hoehe:17,farbe:'#3a6ea5',masse:115});
+ add('kasten','Empfänger',{id:'empf',x:335,y:-10,laenge:40,breite:24,hoehe:14,farbe:'#6b7a83',masse:15});
+ add('kasten','BEC 6 V + Hauptschalter',{id:'bec',x:200,y:-8,laenge:40,breite:20,hoehe:10,farbe:'#6b7a83',masse:20});
+ /* Deck: Solarmodule, Antenne */
+ add('kasten','Solarmodul vorn',{id:'solar-v',x:160,y:Math.round(deck(160))-2,laenge:110,breite:55,hoehe:3,farbe:'#1d2a4a',masse:40});
+ add('kasten','Solarmodul hinten',{id:'solar-h',x:605,y:Math.round(deck(605))-2,laenge:140,breite:55,hoehe:3,farbe:'#1d2a4a',masse:40});
+ add('rohr','Antennenmast',{id:'antenne',x:930,y:Math.round(deck(930))-2,s:0,x2:930,y2:Math.round(deck(930))+80,s2:0,durchm:5,farbe:'#c9d1d6',masse:6});
+ add('bombe','Antennen-Radom',{id:'radom',x:930,y:Math.round(deck(930))+90,laenge:36,durchm:32,blei:false,dichte:1.6,farbe:'#e8eaec'});
+ /* Sensoren und Regelung (Stufe 2), Gewichte als Planwerte */
+ add('kasten','Controller ESP32/Pixhawk (Stufe 2)',{id:'controller',x:730,y:-8,laenge:60,breite:40,hoehe:18,farbe:'#2f7d4f',masse:40});
+ add('kasten','Telemetrie / Funkmodem (Stufe 2)',{id:'funk',x:790,y:-8,laenge:45,breite:25,hoehe:12,farbe:'#2f7d4f',masse:20});
+ add('kasten','Laderegler Solar (Stufe 2)',{id:'laderegler',x:690,y:-8,laenge:35,breite:22,hoehe:10,farbe:'#2f7d4f',masse:15});
+ add('kasten','GPS + Kompass (Stufe 2)',{id:'gps',x:880,y:Math.round(deck(880))-1,laenge:26,breite:26,hoehe:10,farbe:'#2f7d4f',masse:25});
+ /* Luken zum Rankommen (Deckel abnehmbar, Doppler innen) */
+ luke('Technikluke vorn (Akku, Empfänger, BEC)',{id:'luke-vorn',x:300,laenge:150,breite:70,masse:20});
+ luke('Heckluke (Controller, Ruderservo)',{id:'luke-heck',x:770,laenge:150,breite:50,masse:15});
+ const notizen=[
+  {titel:'Vorbild: Saildrone',link:'https://www.saildrone.com',text:'Autonomes Segelfahrzeug mit starrem Flügelsegel und Heckflosse (Tail), Solarzellen für die Elektronik, Kielflosse mit Bleibombe und einem Ruder achtern. Nach deinen Bildern: Surveyor 22 m lang, Flügel 13 m hoch, Tiefgang 3 m. Die kleine Explorer-Version (etwa 7 m) dient als Vorbild, Modell etwa 1:7: Länge 1,00 m, Flügel 0,67 m. Explorer-Maße bitte vor dem Bau am Original prüfen.'},
+  {titel:'Stufe 1: RC-Boot',text:'Zwei Kanäle: Ruder und Flügelwinkel (Steuerwert „Flügelwinkel“, Servo mit Metallgetriebe im Rumpf unter dem Flügel, Achse aus Carbon). Der Flügel dreht samt Heckflosse; die Heckflosse bleibt fest (Steuerwert „Heckflosse“ = 0). Akku, Empfänger, BEC und die Servos liegen unter der Technikluke vorn und der Heckluke.'},
+  {titel:'Gegengewicht am Flügel',text:'Flügel, Heckausleger, Heckflosse und Heckservo liegen hinter der Drehachse. Das Blei-Gegengewicht (Ausleger nach vorn) wuchtet alles um die Achse aus, damit sich beim Drehen weder der Schwerpunkt seitlich verschiebt noch der Flügel bei Krängung von selbst schwingt. Prüfen beim Bau: Flügel samt Heckflosse an der Achse aufhängen, er muss in jeder Stellung stehen bleiben. Gewicht notfalls nachfeilen oder verschieben.'},
+  {titel:'Spanten und Luken',text:'Die Rumpfspanten (Abstand etwa 100 mm) stehen im Projekt-Tab als DXF und als 1:1-PDF bereit. Die Technikluke vorn (150 × 70 mm) ist für Akku, Empfänger und BEC, die Heckluke (150 × 50 mm) für Controller und Ruderservo. Beide mit abnehmbarem Deckel, innen mit Doppler (Rahmen) und Dichtung. Die Wellendurchführung der Flügelachse am Deck mit O-Ring oder Fettdichtung abdichten.'},
+  {titel:'Stufe 2: Sensoren',text:'Teile mit „(Stufe 2)“ im Namen sind Platzhalter mit Planwerten: Controller, Telemetrie, Laderegler, GPS + Kompass, Windgeber am Flügeltop, Heckservo. Beim echten Vorbild stellt die Heckflosse den Anstellwinkel ein, der Flügel dreht sich frei in den Wind. Dann den Flügelservo ausbauen, die Flügelachse frei lagern und die Heckflosse über den Heckservo regeln. Wer Stufe 1 zuerst baut, lässt diese Teile einfach stehen oder löscht sie.'}
+ ];
+ return{v:1,name:'Saildrone RC',klasse:'saildrone',notizen,rumpf:R,
+  lage:{hoehe:0,kraengung:0,trimm:0,hMin:-80,hMax:80},
+  steuer:[{id:'ruder',name:'Ruder',min:-35,max:35,wert:0,einheit:'°'},{id:'fluegel',name:'Flügelwinkel (Anstellwinkel)',min:-100,max:100,wert:15,einheit:'°'},{id:'heck',name:'Heckflosse (Trimmung, Stufe 2)',min:-40,max:40,wert:0,einheit:'°'}],
+  teile:T,verbindungen:[{id:'v1',name:'Schubstange Ruder',a:'ruderservo',b:'ruderblatt',art:'stange'}],linien:[]};}
 const TEMPLATES={
+ saildrone:()=>tplSaildrone(),
  topcatk2:()=>JSON.parse(TOPCATK2_JSON),
  motordingi:()=>JSON.parse(MOTORDINGI_JSON),
  marblehead:()=>({v:1,name:'Marblehead',klasse:'marblehead',
@@ -3759,7 +3824,7 @@ function renderProjekt(box){const i='prj';
  notizBereich(box);
  neuesProjektBereich(box);
  box.append(sub('Vorlage ins aktuelle Projekt laden'),note('Ersetzt den Inhalt des aktuellen Projekts. Mit ↶ kommst du zurück. Für ein zusätzliches Projekt lieber „Neues Projekt“ oben.'),el('div',{class:'row'},
-  twoStep('Marblehead','Ersetzen?',()=>loadTpl('marblehead')),twoStep('Foiling Moth','Ersetzen?',()=>loadTpl('moth')),twoStep('Motordingi 401','Ersetzen?',()=>loadTpl('motordingi')),twoStep('Kutter K6','Ersetzen?',()=>loadTpl('k6')),twoStep('ZK 10','Ersetzen?',()=>loadTpl('zk10')),twoStep('ZK 10 GFK','Ersetzen?',()=>loadTpl('zk10gfk')),twoStep('Ixylon','Ersetzen?',()=>loadTpl('ixylon')),twoStep('Gorch Fock','Ersetzen?',()=>loadTpl('gorchfock')),twoStep('IMOCA 60','Ersetzen?',()=>loadTpl('imoca')),twoStep('Skua V1','Ersetzen?',()=>loadTpl('topcatk2')),twoStep('Nur Rumpf','Ersetzen?',()=>loadTpl('leer'))));
+  twoStep('Marblehead','Ersetzen?',()=>loadTpl('marblehead')),twoStep('Foiling Moth','Ersetzen?',()=>loadTpl('moth')),twoStep('Motordingi 401','Ersetzen?',()=>loadTpl('motordingi')),twoStep('Kutter K6','Ersetzen?',()=>loadTpl('k6')),twoStep('ZK 10','Ersetzen?',()=>loadTpl('zk10')),twoStep('ZK 10 GFK','Ersetzen?',()=>loadTpl('zk10gfk')),twoStep('Ixylon','Ersetzen?',()=>loadTpl('ixylon')),twoStep('Gorch Fock','Ersetzen?',()=>loadTpl('gorchfock')),twoStep('IMOCA 60','Ersetzen?',()=>loadTpl('imoca')),twoStep('Skua V1','Ersetzen?',()=>loadTpl('topcatk2')),twoStep('Saildrone RC','Ersetzen?',()=>loadTpl('saildrone')),twoStep('Nur Rumpf','Ersetzen?',()=>loadTpl('leer'))));
  box.append(sub('Speichern'));
  {box.append(note(P.cloudId?'Dieses Projekt ist '+ortName()+' gespeichert. „Speichern“ oben überschreibt es'+(DB?', auf allen deinen Geräten.':'.'):'Noch nicht gespeichert. „Speichern“ oben legt es '+ortName()+' an.'),
    el('div',{class:'row'},btn('Speichern',()=>speichern(),'pri'),btn('Speichern unter …',fileSaveAs),btn('Als Kopie speichern',()=>{P.name=P.name+' Kopie';cloudSave(true);}),btn('Als Datei (.json)',fileSave)),
@@ -5130,7 +5195,7 @@ function rcVorlage(k){const V=RC_VORLAGEN[k],R=P.rumpf,L=R.L,r=v=>Math.round(v*1
  auswahlSetzen(neu.map(t=>t.id));return neu[neu.length-1]||null;}
 
 /* ================= Projekte anlegen, sichern, auf andere Geräte bringen ================= */
-const VORLAGEN_NAMEN={marblehead:'Marblehead',moth:'Foiling Moth',k6:'Kutter K6',zk10:'ZK 10',zk10gfk:'ZK 10 GFK (Seesport Leipzig)',ixylon:'Ixylon (Segeljolle)',gorchfock:'Gorch Fock (Bark)',imoca:'IMOCA 60 (Hochsee-Foiler)',motordingi:'Motordingi Typ 401',topcatk2:'Skua V1 (Katamaran)',leer:'Nur Rumpf (leer)',scan:'Rundum-Scan (leer, baut sich beim Scannen auf)'};
+const VORLAGEN_NAMEN={marblehead:'Marblehead',moth:'Foiling Moth',k6:'Kutter K6',zk10:'ZK 10',zk10gfk:'ZK 10 GFK (Seesport Leipzig)',ixylon:'Ixylon (Segeljolle)',gorchfock:'Gorch Fock (Bark)',imoca:'IMOCA 60 (Hochsee-Foiler)',motordingi:'Motordingi Typ 401',topcatk2:'Skua V1 (Katamaran)',saildrone:'Saildrone RC (Wing-Sail-Drohne)',leer:'Nur Rumpf (leer)',scan:'Rundum-Scan (leer, baut sich beim Scannen auf)'};
 async function neuesProjekt(name,vorlage,vorherSichern){flush();if(vorherSichern)await cloudSave(false);
  P=normalize(TEMPLATES[vorlage]());P.name=String(name||'').trim()||'Neues Projekt';delete P.cloudId;sel=null;auswahl=new Set();commit();needRebuild=true;renderAll();setTimeout(()=>goView('free'),50);
  await cloudSave(true);tab=vorlage==='scan'?'scan':'projekt';renderWin();if(vorlage==='scan')toast('Leeres Projekt – im Tab Scan eine Scan-Art wählen');}

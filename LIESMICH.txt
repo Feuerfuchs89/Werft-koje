@@ -333,3 +333,15 @@ Neu: Vorlage IMOCA 60 (Hochsee-Foiler)
 - Offline-Speicher auf werftkoje-v68 hochgezählt, damit installierte Apps die neue index.html laden.
   Zeigt die App noch den alten Stand: Seite schließen und zweimal neu öffnen. Bereits gespeicherte Projekte
   haben Vorrang vor der Startvorlage – IMOCA über Projekt → Vorlagen neu laden.
+
+=== Version 53 ===
+- Neue Vorlage „Saildrone RC (Wing-Sail-Drohne)“ (Projekt → Vorlagen bzw. Neues Projekt): RC-Nachbau der Saildrone,
+  1,00 m lang, 0,17 m breit, Flügel 0,67 m hoch, Tiefgang ca. 0,48 m, Gewicht ca. 2,7 kg (Maßstab etwa 1:7 zum Explorer).
+- Rumpf: schlank, Spanten im Abstand von etwa 100 mm (Projekt-Tab: Rumpfspanten als DXF und 1:1-PDF).
+- Zwei Luken mit abnehmbarem Deckel: Technikluke vorn (150 × 70 mm: Akku, Empfänger, BEC) und Heckluke (150 × 50 mm: Controller, Ruderservo).
+- Kielflosse mit Bleibombe (ca. 1,3 kg), Ruder achtern, Flügelsegel (Rohr mit Flügelquerschnitt) mit Achse, Heckausleger und Heckflosse.
+- Gegengewicht (Blei, ca. 135 g) an einem Ausleger nach vorn: wuchtet den Flügel um die Drehachse aus.
+- Stufe 1 (nur RC): Steuerwerte „Ruder“ und „Flügelwinkel“; ein Servo im Rumpf dreht den Flügel samt Heckflosse.
+- Stufe 2 (später): Teile mit „(Stufe 2)“ im Namen (Controller, Telemetrie, Laderegler, GPS + Kompass, Windgeber, Heckservo)
+  sind Platzhalter mit Planwerten und liegen schon in der Gewichtsliste. Notizen im Projekt beschreiben den Aufbau.
+- Offline-Speicher auf werftkoje-v69 hochgezählt: Seite schließen und zweimal neu öffnen, wenn noch der alte Stand erscheint.
