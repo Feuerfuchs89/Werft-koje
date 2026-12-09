@@ -1193,7 +1193,7 @@ function tplGorchFock(){const L=81780,WL=4800,X=p=>Math.round(L-p),Y=h=>Math.rou
    return{id:'gf'+Math.round(pos),pos:Math.round(pos),deck:d,kiel:Math.round(kiel),breite:Math.round(bmax*(1-(1-0.935)/p)),spant:pts};};
  const PS=[900,1700,2500,3200,3800,4300,4800,5600,6500,8000,10000,12000,15000,18000,22000,26000,30000,34000,40000,47000,54000,58000,62000,65000,67500,69000,70300,71400,72300,73200,74000,74800,75600,76400,77200,78000,78800,79600,80400,81100];
  const st=[{id:'gf0',pos:0,deck:10500,kiel:10150,breite:400,spant:[]},...PS.map(sp),{id:'gf81780',pos:81780,deck:11300,kiel:11300,breite:0,spant:[]}];
- const R={L,B:12000,Bpos:50,H:7300,sprung:1500,T:4800,seite:300,bug:10,spiegel:30,boden:60,masse:1500000000,farbe:'#f4f4f0',farbeUnten:'#7c2c22',deckFarbe:'#7a5a3a',
+ const R={L,B:12000,Bpos:50,H:7300,sprung:1500,T:4800,seite:300,bug:10,spiegel:30,boden:60,masse:1150000000,/* Rumpf ohne Ballast; 350 t Eisenballast als eigenes Teil im Kielraum */farbe:'#f4f4f0',farbeUnten:'#7c2c22',deckFarbe:'#7a5a3a',
   aufmassAktiv:true,eigen:true,offen:false,aufmass:{bezug:{laengs:'heck',versatz:0,wl:WL,kieloben:false},stationen:st,senten:[]}};
  const brAt=pos=>ip(st.map(q=>[q.pos,q.breite]),pos),railY=pos=>Y(ip(RAIL,pos)),deckY=pos=>railY(pos)-1300;
  /* Decks: Schanzkleid 1,3 m, innen umlaufend – als abgesenkter Ausschnitt, Boden = Deck (folgt dem Sprung) */
@@ -1206,6 +1206,8 @@ function tplGorchFock(){const L=81780,WL=4800,X=p=>Math.round(L-p),Y=h=>Math.rou
  kasten('dh-achtern','Achteres Deckshaus (Kartenhaus)',9900,15700,4800,2650,'#f2f1ec');
  kasten('dh-kombuese','Kombüsenhaus',27000,30000,3000,2300,'#f2f1ec');
  kasten('dh-vorn','Vorderes Deckshaus',47300,59500,5200,2300,'#f2f1ec');
+ /* fester Eisenballast im Kielraum (beim Original rund 350 t) – ohne ihn läge der Schwerpunkt zu hoch und das Schiff wäre schon in Ruhe instabil */
+ teile.push(base('kasten','Eisenballast im Kielraum (350 t)',{id:'ballast',x:X(39000),y:-4800+350+450,s:0,laenge:26000,breite:2600,hoehe:900,farbe:'#4a4f55',masse:350000000}));
  teile.push(base('profil','Ruder',{id:'ruder',x:X(5900),y:-300,s:0,achse:'y',antrieb:drv('steuer:ruder',1,0,-35,35),farbe:'#7c2c22',masse:6000000,lage:'senkrecht',spann:4400,sehneWurzel:2400,sehneSpitze:2300,dicke:12,pfeil:0,drehpunkt:3}));
  teile.push(base('schriftzug','Schriftzug GORCH FOCK',{id:'name-bug',x:X(73500),y:railY(73500)-900,s:0,farbe:'#1d2a3a',masse:0,text:'GORCH FOCK',x0:X(78000),x1:X(68000),hoehe:700,beide:true,serif:true,abst:0}));
  /* Masten (ockergelb), Rahen (dunkel) */
@@ -1334,6 +1336,9 @@ function tplSaildrone(){
   lage:{hoehe:0,kraengung:0,trimm:0,hMin:-80,hMax:80},
   steuer:[{id:'ruder',name:'Ruder',min:-35,max:35,wert:0,einheit:'°'},{id:'fluegel',name:'Flügelwinkel (Anstellwinkel)',min:-100,max:100,wert:15,einheit:'°'},{id:'heck',name:'Heckflosse (Trimmung, Stufe 2)',min:-40,max:40,wert:0,einheit:'°'}],
   teile:T,verbindungen:[{id:'v1',name:'Schubstange Ruder',a:'ruderservo',b:'ruderblatt',art:'stange'}],linien:[]};}
+/* Crew für die Seegang-Simulation: Anzahl, Gewicht je Person, Abstand von der Mittschiffslinie beim Ausreiten (m), Sitzhöhe über Deck (m) */
+const CREW_VORGABE={zk10:{anzahl:6,kg:80,abstand:0.85,hoehe:0},ixylon:{anzahl:2,kg:80,abstand:1.05,hoehe:0.15}};/* Kutter: Crew auf den Duchten etwa in Höhe der Bordwand; Ixylon: auf dem Seitendeck */
+function sgCrew(){if(!P.crew||typeof P.crew!=='object'){const v=CREW_VORGABE[P.klasse];P.crew=v?Object.assign({},v):{anzahl:0,kg:80,abstand:+(Math.max(0.2,(+P.rumpf.B||1000)/2000)).toFixed(2),hoehe:0.3};}return P.crew;}
 const TEMPLATES={
  saildrone:()=>tplSaildrone(),
  topcatk2:()=>JSON.parse(TOPCATK2_JSON),
@@ -1383,9 +1388,9 @@ const TEMPLATES={
    teile:T,verbindungen:[{id:'v1',name:'Wand-Seil zur Klappe',a:'wand',b:'klappe',art:'seil'}]};
  },
  k6:()=>JSON.parse(K6_JSON),
- zk10:()=>JSON.parse(ZK10_JSON),
- zk10gfk:()=>JSON.parse(ZK10GFK_JSON),
- ixylon:()=>tplIxylon(),
+ zk10:()=>Object.assign(JSON.parse(ZK10_JSON),{crew:Object.assign({},CREW_VORGABE.zk10)}),
+ zk10gfk:()=>Object.assign(JSON.parse(ZK10GFK_JSON),{crew:Object.assign({},CREW_VORGABE.zk10)}),
+ ixylon:()=>Object.assign(tplIxylon(),{crew:Object.assign({},CREW_VORGABE.ixylon)}),
  gorchfock:()=>tplGorchFock(),
  imoca:()=>JSON.parse(IMOCA_JSON),
  leer:()=>({v:1,name:'Neues Boot',klasse:'frei',
@@ -5318,6 +5323,7 @@ function sgModell(d,ov){ov=ov||{};
  mod.segel=d.segel?{A:d.segel.A,xr:d.segel.xf-mod.xg,y:d.segel.y-mod.yg,s:(d.segel.s||0)-sg}:null;
  mod.wind=d.wind?{Aly:d.wind.Aly,Afr:d.wind.Afr,xr:d.wind.xf-mod.xg,y:d.wind.y-mod.yg,s:(d.wind.s||0)-sg}:null;
  mod.mast=d.mast?{y:d.mast.y-mod.yg,xr:d.mast.xf-mod.xg,s:(d.mast.s||0)-sg}:null;
+ mod.crew=d.crew&&d.crew.m>0?{m:d.crew.m,arm:d.crew.arm}:null;
  const lt=d.lat||{xf:mod.xg,y:-0.3*(d.T||0.2),A:0.05,Af:0.02,yf:-0.3*(d.T||0.2)};
  mod.lat={xr:lt.xf-mod.xg,y:lt.y-mod.yg,A:lt.A,Af:lt.Af||0,yf:(lt.yf!=null?lt.yf:lt.y)-mod.yg};
  return mod;}
@@ -5383,6 +5389,11 @@ function sgHydro(mod,q,W,t){const z=q[0],ph=q[1],th=q[2],c=Math.cos(ph),s=Math.s
 /* ---------- Segel- und Windkraft ---------- */
 const SG_AL=[0,5,10,15,20,30,45,60,75,90,120,150,180],SG_CL=[0,0.55,1.0,1.3,1.35,1.15,1.1,0.8,0.4,0.05,-0.1,-0.05,0],SG_CD=[0.05,0.07,0.11,0.17,0.25,0.5,0.9,1.15,1.3,1.35,1.2,1.1,0.9];
 function sgTab(T,a){a=Math.abs(a);if(a>=180)return T[T.length-1];for(let i=1;i<SG_AL.length;i++)if(a<=SG_AL[i]){const f=(a-SG_AL[i-1])/(SG_AL[i]-SG_AL[i-1]);return T[i-1]+(T[i]-T[i-1])*f;}return T[T.length-1];}
+/* Crew trimmt: Wird die Lage größer als die Ziellage, fiert sie die Schot bzw. fährt den Traveller aus (weniger Auftrieb im Segel).
+   Ziellage = halber Winkel des größten aufrichtenden Hebels (GZmax), 4° … 25° – Kat ≈ 5°, Jolle ≈ 15–20°, Kielboot ≈ 20–25°. */
+function sgZielLage(mod,sc){if(mod._phiZ!=null)return mod._phiZ;mod._phiZ=20*SGd;/* Platzhalter gegen Rekursion */
+ try{const g=sgGZ(mod,sc,0);mod._phiZ=sgClamp((g.mx[1]>0?g.mx[0]:20)*0.5,4,25)*SGd;}catch(e){mod._phiZ=20*SGd;}return mod._phiZ;}
+function sgEntlasten(mod,sc,heel){const pz=sgZielLage(mod,sc),h=Math.abs(heel);if(h<=pz)return 1;return sgClamp(1-(h-pz)/(0.5*pz),0.06,1);}
 function sgWindKraft(mod,sc,Vw,heel,gust){const g=sc.wind||{v:0,richtung:0},rhoA=1.2,W=Math.max(0,g.v)*(gust||1),ga=(g.richtung||0)*SGd;
  const st=sc.strom&&sc.strom.an?sc.strom:{v:0,richtung:0},cvx=-st.v*Math.cos(st.richtung*SGd),cvy=-st.v*Math.sin(st.richtung*SGd);
  const ax=-W*Math.cos(ga)-(Vw+cvx),ay=-W*Math.sin(ga)-cvy,Va=Math.hypot(ax,ay);
@@ -5391,6 +5402,7 @@ function sgWindKraft(mod,sc,Vw,heel,gust){const g=sc.wind||{v:0,richtung:0},rhoA
   if(mod.segel&&sc.segel!=='aus'&&mod.segel.A>0){
    const aopt=16;let al;if(b<aopt+5)al=Math.max(0,b-5);else if(b<88+aopt)al=aopt;else al=b-88;
    let CL=sgTab(SG_CL,al)*0.85,CD=sgTab(SG_CD,al);if(b<aopt+5){const f=sgClamp(b/(aopt+5),0,1);CL*=f*f;}
+   if(sc.segel!=='dicht'){const fd=sgEntlasten(mod,sc,heel);CL*=fd;CD*=0.45+0.55*fd;}
    const A=mod.segel.A*(sc.segelProzent!=null?sc.segelProzent/100:1),q=0.5*rhoA*Va*Va*A*ch*ch,D=q*CD,Lf=q*CL,bb=b*SGd;
    Fx=D*(-Math.cos(bb))+Lf*Math.sin(bb);Fy=(D*(-Math.sin(bb))+Lf*(-Math.cos(bb)))*sgn;alpha=al;}
   if(mod.wind){const q=0.5*rhoA;Hx=q*0.8*mod.wind.Afr*Math.abs(ax)*ax;Hy=q*1.1*mod.wind.Aly*Math.abs(ay)*ay;}}
@@ -5399,6 +5411,9 @@ function sgExtern(mod,sc,q,Vw,gust){const k=sgWindKraft(mod,sc,Vw,q[1],gust),c=M
  const zr=mod.lat.y*c;/* Höhe der Reaktionskraft (Lateralplan) über dem Schwerpunkt */
  if(mod.segel&&sc.segel!=='aus'){const Z=mod.segel.y*c-mod.segel.s*s-zr;Mx+=k.Fy*Z;My-=k.Fx*Z;}
  if(mod.wind){const Z=mod.wind.y*c-mod.wind.s*s-zr;Mx+=k.Hy*Z;My-=k.Hx*Z;}
+ /* Crew setzt sich so, dass das Boot flach bleibt: gleicht den Segeldruck aus (sitzt also in Luv) und rutscht bei Schieflage nach;
+    höchstens bis zum eingestellten Abstand von der Mitte, auf beiden Seiten möglich */
+ if(mod.crew){const voll=mod.crew.m*SG_G*mod.crew.arm*Math.max(0,c),ausgl=-voll*sgClamp(q[1]/(25*SGd),-1,1);Mx+=sgClamp(-Mx+ausgl,-voll,voll);}
  return {Mx,My,k};}
 /* Fahrt durchs Wasser: Segelschub = Rumpfwiderstand (Näherung) */
 function sgWiderstand(mod,V){const nu=1.19e-6,L=Math.max(0.2,mod.Lwl),Sw=2.6*Math.sqrt(Math.max(1e-5,mod.m/mod.rho)*L),Re=Math.max(1e4,V*L/nu),Cf=0.075/Math.pow(Math.log10(Re)-2,2),Fn=V/Math.sqrt(SG_G*L),Cr=0.0006+0.02*Math.pow(Math.min(Fn,0.8)/0.35,5);
@@ -5476,7 +5491,8 @@ function sgStart(mod,sc,opt){opt=opt||{};
   if(keep)S.fo={h,e};
   return [Mi[0][0]*f0+Mi[0][1]*f1+Mi[0][2]*f2,Mi[1][0]*f0+Mi[1][1]*f1+Mi[1][2]*f2,Mi[2][0]*f0+Mi[2][1]*f1+Mi[2][2]*f2];};
  S.step=function(){const dt=S.dt,tt=S.t,q=S.q,v=S.v;
-  if(S.gust>0){S.gAcc+=(S.gRng()*2-1)*Math.sqrt(dt)*0.9;S.gAcc*=Math.exp(-dt/5);S.gF=Math.max(0.2,1+S.gust*S.gAcc*2.2);}
+  if(S.gust>0){/* Böen: Ornstein-Uhlenbeck-Rauschen mit Streuung 1 (Zeitkonstante 5 s); „Böen 20 %“ = Spitzen (2σ) etwa +20 % Windgeschwindigkeit */
+   const tau=5;S.gAcc=S.gAcc*Math.exp(-dt/tau)+(S.gRng()*2-1)*Math.sqrt(3)*Math.sqrt(2*dt/tau);S.gF=sgClamp(1+S.gust*0.5*S.gAcc,1-1.5*S.gust,1+1.5*S.gust);}
   const a1=S.accel(tt,q,v,S.gF,true);
   const qp=[q[0]+v[0]*dt,q[1]+v[1]*dt,q[2]+v[2]*dt],vp=[v[0]+a1[0]*dt,v[1]+a1[1]*dt,v[2]+a1[2]*dt],a2=S.accel(tt+dt,qp,vp,S.gF,false);
   for(let i=0;i<3;i++){q[i]+=(v[i]+vp[i])/2*dt;v[i]+=(a1[i]+a2[i])/2*dt;}
@@ -5551,7 +5567,9 @@ function sgDaten(){if(!M||!(M.masse>0)||M.nurBauteil||P.rumpf.scanLeer)return nu
   tief.sort((a,b)=>a.y-b.y);
   const wind=(Aly+Afr)>0?{Aly,Afr,xf:xf(cx/(Aly+Afr)),y:cy/(Aly+Afr)/1000,s:0}:null;
   const lat=lateral(zw0),hy=hydro(zw0);
-  const dd={L:L/1000,Lwl:(hy.lwl||L*0.9)/1000,kat:katH()/1000,dx:L/1000/N,T:M.tiefgang/1000,H:ymax-ymin,rho:rho()*1000,sec,anh,teile,segel,wind,tief:tief.slice(0,6),
+  const cr=sgCrew(),cm=Math.max(0,(+cr.anzahl||0)*(+cr.kg||0)),crx=L*0.55,cyy=deckY(crx,0)/1000+(+cr.hoehe||0.3),crew=cm>0?{m:cm,arm:Math.max(0,+cr.abstand||0),xf:xf(crx),y:cyy}:null;
+  if(crew)teile.push({m:cm,xf:crew.xf,y:cyy,s:0,dx:1.2,dy:0.5,ds:2*crew.arm});
+  const dd={crew,L:L/1000,Lwl:(hy.lwl||L*0.9)/1000,kat:katH()/1000,dx:L/1000/N,T:M.tiefgang/1000,H:ymax-ymin,rho:rho()*1000,sec,anh,teile,segel,wind,tief:tief.slice(0,6),
    mast:top?{y:top.max.y,xf:xf((top.min.z+top.max.z)/2*1000+L/2),s:0}:null,
    lat:lat?{xf:xf(lat.x),y:lat.y/1000,A:lat.A/1e6,Af:Af/1e6,yf:Af>0?Afy/Af/1000:lat.y/1000}:null,foiler:P.klasse==='moth'||/foil|moth|imoca/i.test((P.name||'')+P.klasse)};
   return dd;}catch(e){console.warn('Seegang-Daten',e);return null;}}
@@ -5570,6 +5588,7 @@ function sgHinweise(mod,r,sc){const h=[],E=r.E[0];
   if(ra(Te,nt.Ttheta)<0.2)h.push('Nick-Resonanz: Begegnungsperiode '+sgR(Te,2)+' s liegt nahe an der Nick-Eigenperiode '+sgR(nt.Ttheta,2)+' s.');
   if(ra(Te,nt.Tz)<0.2)h.push('Tauch-Resonanz: Begegnungsperiode nahe an der Tauch-Eigenperiode '+sgR(nt.Tz,2)+' s.');
   if(Math.abs(Math.cos(mu*SGd))>0.5&&ra(Te,nt.Tphi/2)<0.15)h.push('Parametrisches Rollen möglich (Begegnungsperiode ≈ halbe Roll-Eigenperiode).');}
+ if(r.kenn&&r.kenn.GM<0)h.unshift('Schon in Ruhe instabil (GM = '+sgR(r.kenn.GM,2)+' m < 0): Der Schwerpunkt liegt über dem Metazentrum, das Boot kippt auch ohne Wind und Wellen. '+(r.foiler||/moth/i.test(P.klasse)?'Bei der Motte normal – sie wird erst durch den Segler (Gewicht auf dem Flügel) und die Foils aufrecht gehalten; ein Segler als Teil fehlt hier.':'Ballast tiefer setzen, Gewichte oben verringern oder fehlenden Ballast eintragen.'));
  if(E){if(E.H/E.lam>1/9)h.push('Sehr steile Wellen (H/λ = 1/'+sgR(E.lam/E.H,0)+'): sie brechen in der Natur ab etwa 1/7.');
   if(Math.cos(mu*SGd)<-0.5&&r.V>0.7*E.c*(-Math.cos(mu*SGd)))h.push('Surfen/Querschlagen: Fahrt '+sgR(r.V,2)+' m/s ist nah an der Wellengeschwindigkeit '+sgR(E.c,2)+' m/s.');
   if(E.lam>4*mod.L&&E.H/E.lam<1/30)h.push('Sehr lange, flache Dünung: das Boot folgt der Welle, kaum Beschleunigung.');}
@@ -5693,8 +5712,10 @@ function renderSeegang(box){SGS.box=box;const sc=SGP(),Lm=(+P.rumpf.L||1000)/100
  box.append(sub('Wind & Strömung'),num(wi,'v','Wahrer Wind',0,45,0.5,'m/s','name','sgw'),num(wi,'richtung','Wind kommt aus (0° vorn … 180° achtern)',0,359,5,'°','name','sgw'),num(wi,'boeen','Böigkeit',0,60,5,'%','name','sgw'),
   check(st,'an','Strömung','name','sg',()=>renderWin()));
  if(st.an)box.append(num(st,'v','Strömung',0,Math.max(1,Lm),0.05,'m/s','name','sgs'),num(st,'richtung','Strömung kommt aus',0,359,5,'°','name','sgs'),note('Strömung ändert den scheinbaren Wind (Fahrt über Grund) und macht Wellen gegen den Strom kürzer und steiler.'));
- box.append(sub('Antrieb & Fahrt'),pick(sc,'segel','Segel',[['getrimmt','Optimal getrimmt (Segelfläche unten)'],['aus','Keine Segel (nur Windwiderstand)']],'sg',v=>{sc.segel=v;changed('name');renderWin();}),
+ box.append(sub('Antrieb & Fahrt'),pick(sc,'segel','Segel',[['getrimmt','Getrimmt wie eine Crew (fiert Schot bei zu viel Lage)'],['dicht','Schoten belegt (wird nie gefiert)'],['aus','Keine Segel (nur Windwiderstand)']],'sg',v=>{sc.segel=v;changed('name');renderWin();}),
   num(sc,'segelProzent','Segelfläche (Reff)',10,100,5,'%','name','sg'),check(sc.fahrt,'auto','Fahrt automatisch aus Segelschub','name','sg',()=>renderWin()));
+ {const cr=sgCrew();box.append(sub('Crew'),note('Die Crew zählt zur Masse und sitzt in Luv: Sie reitet so weit aus, wie nötig ist, um das Boot flach zu halten – höchstens bis zum Abstand unten. 0 Personen = ferngesteuert/ohne Crew.'),
+  num(cr,'anzahl','Personen',0,30,1,'','name','sgc'),num(cr,'kg','Gewicht je Person',20,150,1,'kg','name','sgc'),num(cr,'abstand','Abstand von der Mitte beim Ausreiten',0,Math.max(1,(+P.rumpf.B||1000)/1000),0.05,'m','name','sgc'),num(cr,'hoehe','Sitzhöhe über Deck/Bordwand (− = darunter)',-1,1.5,0.05,'m','name','sgc'));}
  if(!sc.fahrt.auto)box.append(num(sc.fahrt,'v','Fahrt durchs Wasser',0,Math.max(3,3*Math.sqrt(Lm)),0.05,'m/s','name','sg'));
  box.append(num(sc,'dauer','Simulationsdauer (0 = automatisch)',0,600,5,'s','name','sg'),num(sc,'seed','Zufallszahl (andere Welle)',1,999,1,'','name','sg'),
   sub('Grenzwerte'),num(sc.grenzen,'phi','Zulässige Krängung',5,90,1,'°','name','sg'),num(sc.grenzen,'th','Zulässiges Nicken',3,60,1,'°','name','sg'));
