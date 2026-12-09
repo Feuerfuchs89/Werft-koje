@@ -359,7 +359,7 @@ Neu: Vorlage IMOCA 60 (Hochsee-Foiler)
   Empfindlichkeit (Schwerpunkt vor/zurück/höher/tiefer, Masse, Trägheit).
 - KI: Knopf „KI: Ergebnisse auswerten & Verbesserungen vorschlagen“ – die KI bekommt Kennwerte und Ergebnisse und schlägt Änderungen vor.
 - Grenzen der Rechnung: Näherung für Verdränger (Streifenverfahren), Gieren/Schwojen und Foil-Flug werden nicht berechnet.
-- Offline-Speicher auf werftkoje-v72 hochgezählt: Seite schließen und zweimal neu öffnen, wenn noch der alte Stand erscheint.
+- Offline-Speicher auf werftkoje-v73 hochgezählt: Seite schließen und zweimal neu öffnen, wenn noch der alte Stand erscheint.
 
 Seegang-Simulation – Korrekturen (Dezember 2026)
 - Böen: Das Böenrauschen war viel zu stark (bei „Böen 20 %“ zeitweise doppelter bis dreifacher Wind). Jetzt bedeuten 20 % etwa
@@ -372,4 +372,13 @@ Seegang-Simulation – Korrekturen (Dezember 2026)
   und setzt sich so, dass das Boot flach bleibt (in Luv gegen den Segeldruck, rutscht bei Schieflage nach). Vorgaben:
   ZK 10 und ZK 10 GFK 6 Personen à 80 kg (0,85 m von der Mitte), Ixylon 2 Personen à 80 kg (1,05 m, ausreitend).
   Ältere ZK-10-/Ixylon-Projekte bekommen die Vorgabe automatisch, alle anderen Boote starten mit 0 Personen.
+
+Markenbogen (Marken-Scan)
+- Abstände jetzt immer von Aufklebermitte zu Aufklebermitte, mit Umrechnung auf Rand zu Rand. Bei 15-mm-Marken: Flächenmarken
+  45 mm (Rand zu Rand 26 mm), Kantenmarken 90 mm (Rand zu Rand 71 mm); Aufkleber 19,3 mm. Die Werte wachsen mit der Markengröße.
+- Rote Anlegestriche im weißen Rand jedes Aufklebers: Mitte jeder Seite und die vier Ecken. Die Aufklebermitte liegt im
+  Schnittpunkt der Verbindungslinien gegenüberliegender Striche. Im Code selbst ist nichts Rotes (die Kamera würde es als
+  Grau lesen); die Erkennung wurde mit und ohne Striche verglichen und ist unverändert.
+- Auf dem Bogen sind beide Mittenabstände als rote Lehre in Originalgröße abgebildet (mit Mittelstrich).
+- PDF: Zeilenabstand nach Kantenmarken korrigiert (Beschriftungen überlappten die nächste Reihe).
 
