@@ -1398,6 +1398,12 @@ const TEMPLATES={
   lage:{hoehe:0,kraengung:0,trimm:0,hMin:-60,hMax:60},steuer:[],teile:[],verbindungen:[]})
 };
 
+/* Wikingerschiffe: große Vorlagen liegen als eigene Dateien neben der App (schiff-….js) und werden erst beim Auswählen geladen */
+const SCHIFFE={gokstad:'Gokstadschiff',skuld1:'Skuldelev 1 (Hochseehändler)',skuld3:'Skuldelev 3 (Küstenhändler)',skuld5:'Skuldelev 5 (Langschiff)',skuld6:'Skuldelev 6 (Fischerboot)',faering:'Gokstad-Færing'};
+for(const k in SCHIFFE)TEMPLATES[k]=()=>JSON.parse(window.WK_SCHIFFE[k]);
+function vorlageBereit(k){if(!SCHIFFE[k]||(window.WK_SCHIFFE&&window.WK_SCHIFFE[k]))return Promise.resolve(true);toast(SCHIFFE[k]+' wird geladen …');
+ return new Promise(ok=>{const s=document.createElement('script');s.src='schiff-'+k+'.js';s.onload=()=>ok(!!(window.WK_SCHIFFE&&window.WK_SCHIFFE[k]));s.onerror=()=>{s.remove();ok(false);};document.head.append(s);}).then(ok=>{if(!ok)toast('Datei schiff-'+k+'.js nicht gefunden – sie muss neben index.html liegen (beim ersten Mal mit Internet öffnen)');return ok;});}
+
 TEMPLATES.scan=()=>{const t=TEMPLATES.leer();t.name='Rundum-Scan';t.klasse='frei';t.rumpf.scanLeer=true;return t;};
 function typDefaults(typ,R){const L=R.L,r=v=>Math.round(v);const d=base(typ,TYPEN[typ]||'Teil',{x:r(L/2),y:r(hdimsR(R,0.5).Ys*1000)});
  switch(typ){
@@ -1627,6 +1633,7 @@ function sailStreifenMat(p){const D=P.segelDesign||{},MU=musterTex(p);if(p.strei
  m.onBeforeCompile=sh=>{sh.uniforms.uSB={value:bands};sh.uniforms.uSC={value:cols};sh.uniforms.uTF={value:tf};sh.uniforms.uTB={value:SDT.box};sh.uniforms.uTP={value:SDT.tex[0]};sh.uniforms.uTS={value:SDT.tex[1]};sh.uniforms.uTOn={value:hatT?1:0};sh.uniforms.uFS={value:frontStb};sh.uniforms.uMT={value:MU?MU.tex:null};sh.uniforms.uMOn={value:MU?1:0};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;varying vec2 vMU;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=position;vMU=uv;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;varying vec2 vMU;uniform sampler2D uMT;uniform float uMOn;uniform vec4 uSB[4];uniform vec3 uSC[4];uniform vec4 uTF;uniform vec4 uTB;uniform sampler2D uTP;uniform sampler2D uTS;uniform float uTOn;uniform float uFS;').replace('#include <color_fragment>','#include <color_fragment>\nfor(int i=0;i<4;i++){vec4 b=uSB[i];if(b.w<0.0)continue;float q=b.x*vSP.y*1000.0+b.y*vSP.z*1000.0+b.z;if(q>=0.0&&q<=b.w)diffuseColor.rgb=uSC[i];}\nif(uMOn>0.5){vec4 mc=texture2D(uMT,vMU);diffuseColor.rgb=mix(diffuseColor.rgb,mc.rgb,mc.a);}\nif(uTOn>0.5){float WX=uTF.x+(vSP.y*uTF.z+vSP.z*uTF.w)*1000.0,WY=uTF.y+(vSP.y*uTF.w-vSP.z*uTF.z)*1000.0;vec2 tu=vec2((WX-uTB.x)/uTB.z,(WY-uTB.y)/uTB.w);if(tu.x>=0.0&&tu.x<=1.0&&tu.y>=0.0&&tu.y<=1.0){bool stb=(gl_FrontFacing?1.0:0.0)==uFS;vec4 tc=stb?texture2D(uTS,vec2(tu.x,tu.y)):texture2D(uTP,vec2(tu.x,tu.y));diffuseColor.rgb=mix(diffuseColor.rgb,tc.rgb,tc.a);}}');};m.userData.glbFarbe=(x,y,z)=>{const col=new THREE.Color().copy(m.color);for(let i=0;i<4;i++){const b=bands[i];if(b.w<0)continue;const q=b.x*y*1000+b.y*z*1000+b.z;if(q>=0&&q<=b.w)col.copy(cols[i]);}
   if(MU){const lu=Math.max(1,(+p.vorliek||1000))/1000,sf=Math.sin((+p.fall||0)*DEG),cf=Math.cos((+p.fall||0)*DEG);let v=clamp(y/lu,0,1),u=0;for(let k=0;k<3;k++){const ch=sailChord(p,v)/1000;u=clamp(z/Math.max(1e-6,ch*cf),0,1);v=clamp((y-u*ch*sf)/lu,0,1);}const cc=musterAt(p,MU.L,u,v);if(cc)col.copy(new THREE.Color(cc));}return col;};SEGEL_ST_MATS.push(m);return m;}
+const TUCHM={};function tuchMat(c){return TUCHM[c]||(TUCHM[c]=new THREE.MeshStandardMaterial({color:c,roughness:0.95,metalness:0,side:THREE.DoubleSide}));}/* gewebtes Tuch ohne Latten */
 function sailMat(c){return SAILM[c]||(SAILM[c]=new THREE.MeshStandardMaterial({color:c,map:battenTex,roughness:0.6,side:THREE.DoubleSide,transparent:true,opacity:0.9}));}
 const linkMatSeil=new THREE.LineDashedMaterial({color:0xe8553f,dashSize:0.02,gapSize:0.012,depthTest:false,transparent:true});
 const linkMatStange=new THREE.MeshBasicMaterial({color:0xff7a55,depthTest:false,transparent:true,opacity:0.95});
@@ -1723,10 +1730,33 @@ function bullaugenGeos(p){const hmesh=hullGrp&&hullGrp.children[0];if(!hmesh)ret
    const rg=new THREE.CylinderGeometry(R,R,R*0.22,18,1,true);rg.applyMatrix4(M);ringe.push(rg);const rc=new THREE.RingGeometry(R*0.72,R,18);rc.rotateX(-Math.PI/2);rc.translate(0,R*0.11,0);rc.applyMatrix4(M);ringe.push(rc);
    const gl=new THREE.CircleGeometry(R*0.74,18);gl.rotateX(-Math.PI/2);gl.translate(0,R*0.05,0);gl.applyMatrix4(M);glas.push(gl);}}
  if(!ringe.length)return null;return{ring:geosMerge(ringe),glas:geosMerge(glas)};}
-function rahGeo(p){const NU=16,NV=10,H=(+p.vorliek||1000)/1000,F=(+p.unterliek||1000)/1000,K=(+p.kopf||F*1000)/1000,cb=(+p.woelbung||6)/100,pos=[],idx=[],uv=[];
- for(let j=0;j<=NV;j++){const v=j/NV,w=(F*(1-v)+K*v)/2;for(let i=0;i<=NU;i++){const a=-1+2*i/NU,bauch=cb*Math.min(F,H)*0.55*(1-a*a)*Math.sin(Math.PI*Math.min(1,v*0.85+0.15));pos.push(a*w,v*H-(1-a*a)*0.04*H*(1-v),-bauch);uv.push((a+1)/2,v);}}
+/* Rautenbänder: aufgenähte Bänder in der Diagonale des Tuchs, dazwischen wölbt sich das Segel leicht vor.
+   rauten:{weite,breite,farbe} in mm; weite = Abstand der Kreuzungen waagerecht. Maße im Tuch: a quer ab Mitte, h hoch ab Unterliek */
+function rahFlaeche(p){const H=(+p.vorliek||1000)/1000,F=(+p.unterliek||1000)/1000,K=(+p.kopf||F*1000)/1000,cb=(+p.woelbung||6)/100,R=p.rauten&&+p.rauten.weite>0?p.rauten:null,W=R?Math.max(0.05,R.weite/1000):0,B=R?clamp((+R.breite||80)/1000,W*0.02,W*0.4):0;
+ const halb=h=>(F+(K-F)*clamp(h/H,0,1))/2;
+ const quer=d=>{const q=((d/W)%1+1)%1-0.5;return Math.abs(q)*W*Math.SQRT1_2;};/* Abstand zur nächsten Bandmitte */
+ const pt=(a,h)=>{const v=h/H,t=clamp(a/halb(h),-1,1);let b=cb*Math.min(F,H)*0.55*(1-t*t)*Math.sin(Math.PI*Math.min(1,v*0.85+0.15));
+  if(R){const m=W*Math.SQRT1_2/2,z0=Math.min(m*0.6,B*0.5+W/20),f=d=>Math.sin(Math.PI/2*clamp((quer(d)-z0)/(m-z0),0,1)),rd=sstep(0,W*0.35,(1-Math.abs(t))*halb(h))*sstep(0,W*0.35,H-h)*sstep(0,W*0.35,h);b+=W*0.075*Math.sqrt(f(a+h)*f(a-h))*rd*Math.min(1,cb*12);}
+  return [a,h-(1-t*t)*0.04*H*(1-v),-b];};
+ return{H,F,K,R,W,B,halb,pt};}
+function rahGeo(p){const S=rahFlaeche(p),NU=S.R?clamp(Math.round(Math.max(S.F,S.K)/S.W*10),16,120):16,NV=S.R?clamp(Math.round(S.H/S.W*10),10,120):10,pos=[],idx=[],uv=[];
+ for(let j=0;j<=NV;j++){const v=j/NV,w=S.halb(v*S.H);for(let i=0;i<=NU;i++){const a=-1+2*i/NU;pos.push(...S.pt(a*w,v*S.H));uv.push((a+1)/2,v);}}
  for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i,b=a+NU+1;idx.push(a,b,a+1,a+1,b,b+1);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;}
+/* Farbige Tuchbahnen: jede zweite senkrechte Bahn liegt als eigene Fläche hauchdünn auf beiden Seiten */
+function bahnenGeo(p){const S=rahFlaeche(p),n=Math.round(+p.bahnen.n),pos=[],idx=[],NV=24,NU=4;for(let k=1;k<n;k+=2)for(const s2 of [1,-1]){const o=pos.length/3;
+  for(let j=0;j<=NV;j++){const h=S.H*j/NV,w=S.halb(h);for(let i=0;i<=NU;i++){const q=S.pt((-1+2*(k+i/NU)/n)*w,h);pos.push(q[0],q[1],q[2]-s2*0.012);}}
+  for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=o+j*(NU+1)+i,b=a+NU+1;if(s2>0)idx.push(a,b,a+1,a+1,b,b+1);else idx.push(a,a+1,b,a+1,b+1,b);}}
+ if(!idx.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
+function rautenGeo(p){const S=rahFlaeche(p);if(!S.R)return null;const{W,B,H,halb,pt}=S,pos=[],idx=[],ab=Math.max(0.002,B*0.12),br=Math.max(S.F,S.K)/2,n=Math.ceil((br+H)/W)+1,q=B/2*Math.SQRT1_2,st=W/10;
+ const drin=(a,h)=>h>=0&&h<=H&&Math.abs(a)<=halb(h);
+ for(const sg of [1,-1])for(let k=-n;k<=n;k++){const c=(k+0.5)*W;/* Bandmitte: a = sg·(c − h) */
+  let lauf=null;const m=Math.ceil(H/st);for(let i=0;i<=m;i++){const h=H*i/m,a=sg*(c-h);if(!drin(a,h)){lauf=null;continue;}
+   const reihe=[-1,0,1].map(e=>{const hh=clamp(h+e*q,0,H),hb=halb(hh);return[clamp(a+sg*e*q,-hb,hb),hh];}),N=0.01,neu=[];
+   for(const s2 of [1,-1]){const o=pos.length/3;neu.push(o);for(const [x,y] of reihe){const P0=pt(x,y),A=pt(x+N,y),C=pt(x,y+N),u=[A[0]-P0[0],A[1]-P0[1],A[2]-P0[2]],w=[C[0]-P0[0],C[1]-P0[1],C[2]-P0[2]],nn=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(nn[0],nn[1],nn[2])||1;pos.push(P0[0]+nn[0]/l*ab*s2,P0[1]+nn[1]/l*ab*s2,P0[2]+nn[2]/l*ab*s2);}}
+   if(lauf)for(let z=0;z<2;z++)for(let e=0;e<2;e++){const a0=lauf[z]+e,a1=a0+1,b0=neu[z]+e,b1=b0+1;if((z===0)===(sg>0))idx.push(a0,a1,b0,b0,a1,b1);else idx.push(a0,b0,a1,b0,b1,a1);}
+   lauf=neu;}}
+ if(!idx.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
 function sailArea(p){if(p.rah)return (Math.max(0,+p.unterliek||0)+Math.max(0,+p.kopf||0))/2*Math.max(0,+p.vorliek||0)/100;if(+p.gaffel>0){const {T,C,Th,Pk}=gaffPts(p),q=[T,C,Pk,Th];let A=0;for(let k=0;k<4;k++){const a=q[k],b=q[(k+1)%4];A+=a[1]*b[0]-b[1]*a[0];}
   const lee=Math.hypot(Pk[0]-C[0],Pk[1]-C[1]);return (Math.abs(A)/2+2/3*(+p.rundung||0)*lee)/100;}
  let a=0;const n=60;for(let k=0;k<n;k++)a+=sailChord(p,(k+0.5)/n);return a/n*p.vorliek*Math.cos(p.fall*DEG)/100;} // cm², Sehnen waagerecht
@@ -1817,7 +1847,7 @@ function buildPart(p){const g=new THREE.Group(),rot=new THREE.Group();g.add(rot)
   case 'bullaugen':{piv=V(0,0,0);const G=bullaugenGeos(p);if(G){put(G.ring);put(G.glas,mat(p.glas||'#18202b'));}break;}
   case 'boden':piv=V(0,0,0);for(const gg of bodenGeos(p))put(gg);break;
   case 'segel':{// Segel dreht um sein Vorliek (Mast bzw. Vorstag), nicht um die Senkrechte
-   if(p.rah){/* Rahsegel: symmetrisches Trapez quer zum Boot, Ursprung = Mitte des Unterlieks, Kopf an der Rah darüber */put(rahGeo(p),sailMat(p.farbe));break;}
+   if(p.rah){/* Rahsegel: symmetrisches Trapez quer zum Boot, Ursprung = Mitte des Unterlieks, Kopf an der Rah darüber */put(rahGeo(p),p.tuch||p.rauten&&+p.rauten.weite>0?tuchMat(p.farbe):sailMat(p.farbe));if(p.bahnen&&+p.bahnen.n>1){const bg=bahnenGeo(p);if(bg)put(bg,tuchMat(p.bahnen.farbe||'#8f2a1c'));}if(p.rauten&&+p.rauten.weite>0){const rg=rautenGeo(p);if(rg)put(rg,mat(p.rauten.farbe||'#8f2a1c'));}break;}
    const tilt=new THREE.Group();tilt.rotation.x=p.fall*DEG;g.remove(rot);g.add(tilt);tilt.add(rot);
    {const sm=put(segelGeo(p),sailStreifenMat(p)||sailMat(p.farbe));if(p.rollen){sm.userData.roll={orig:Float32Array.from(sm.geometry.attributes.position.array),tf:Math.tan(clamp(+p.fall||0,-60,60)*DEG)};const lu=p.vorliek/1000,rr=Math.max(0.01,Math.min(0.14,lu*0.0035));const tg=new THREE.CylinderGeometry(rr*0.55,rr,lu*0.97,10);tg.translate(0,lu*0.485,0);const tb=put(tg,sailMat(p.farbe));tb.userData.rollRohr=true;tb.visible=false;}}if(p.baum){const w=Math.max(0.004,p.unterliek*0.000022);const b=new THREE.BoxGeometry(w,w*1.4,p.unterliek/1000);b.translate(0,-w,p.unterliek/2000);b.rotateX(-p.fall*DEG);put(b,mat('#1b2024'));}
    if(+p.gaffel>0){const w=Math.max(0.004,p.gaffel*0.000018),{Th,Pk}=gaffPts(p);put(tubeGeo(V(0,Th[0]/1000,Th[1]/1000),V(0,Pk[0]/1000,Pk[1]/1000),w),mat('#c9a77c'));}break;}
@@ -1887,7 +1917,7 @@ function rebuild0(){if(P.rumpf.aufmassAktiv&&P.rumpf.aufmass)deriveAufmass();SHA
  hullGrp=new THREE.Group();boat.add(hullGrp);const hm=[];try{scNetzBauen();}catch(e){console.error(e);}
  for(const [g,m,fl] of (P.rumpf.scanLeer?[]:[[hullGeo(),HM,'rumpf'],[capGeo(),HM,'rumpf'],...(P.rumpf.offen?[]:[[deckGeo(),deckMat,'deck']])])){const o=new THREE.Mesh(g,m);o.userData.flaeche=fl;o.castShadow=true;o.receiveShadow=true;o.userData.partId='rumpf';hullGrp.add(o);hm.push(o);pickables.push(o);}
  if(katH()>0){hullGrp.position.x=katH()/1000;const g2=new THREE.Group();g2.position.x=-katH()/1000;g2.scale.x=-1;boat.add(g2);for(const o of hullGrp.children.slice()){const o2=new THREE.Mesh(o.geometry,o.material);Object.assign(o2.userData,o.userData);o2.castShadow=o2.receiveShadow=true;g2.add(o2);hm.push(o2);pickables.push(o2);}}
- partMeshes.rumpf=hm;try{wasserMaske();}catch(e){}
+ for(const o of hm)o.visible=!P.rumpf.hautAus;partMeshes.rumpf=hm;try{wasserMaske();}catch(e){}
  for(const p of P.teile.filter(x=>x.typ!=='schriftzug').concat(P.teile.filter(x=>x.typ==='schriftzug')))built[p.id]=buildPart(p);
  for(const p of P.teile){const b=built[p.id];const par=p.parent&&built[p.parent]&&!createsCycle(p)?built[p.parent]:null;
   if(par){const origin=par.piv.clone().add(par.rot.position);b.g.position.copy(b.piv).sub(origin);par.rot.add(b.g);}else{b.g.position.copy(b.piv);boat.add(b.g);}}
@@ -2489,6 +2519,7 @@ function bodenBereich(box,p,i){const g='geo',L=P.rumpf.L,nf=(k,l,a,b,st)=>box.ap
 function renderRumpf(box){const R=P.rumpf,L=R.L,g='geo',i='rumpf';sel='rumpf';
  if(R.aufmassAktiv)box.append(note('Die Rumpfform kommt aus den Messpunkten (grüne Punkte, Tab „Linien“). Die Formregler unten wirken erst wieder, wenn du daraus neue Messpunkte erzeugst.'),
   el('div',{class:'row'},twoStep('Messpunkte aus Reglern neu erzeugen','Messwerte ersetzen?',()=>{R.aufmassAktiv=false;R.eigen=false;aufmassAusForm(R);changed('geo');renderWin();})));
+ if(R.hautAus!==undefined)box.append(check(R,'hautAus','Glatte Rumpffläche ausblenden (nur die Planken zeigen)',g,i),note('Gerechnet wird immer mit der glatten Fläche aus den Messpunkten. Zum Ändern der Linien hier einblenden: Die Planken sind ein Netz und gehen nicht mit.'));
  box.append(sub('Hauptmaße'),
   num(R,'L','Länge',100,8000,1,'mm',g,i),num(R,'B','Größte Breite',10,3000,1,'mm',g,i),num(R,'Bpos','Lage größte Breite',10,90,1,'%',g,i),
   num(R,'H','Deckhöhe am Heck',0,Math.max(600,L*0.4),1,'mm',g,i),num(R,'sprung','Sprung zum Bug',0,Math.max(300,L*0.2),1,'mm',g,i),
@@ -2607,7 +2638,11 @@ function renderTeile(box){if(sel==='rumpf')sel=null;
   case 'bank':bankBereich(box,p,i);break;
   case 'boden':bodenBereich(box,p,i);break;
   case 'servo':nf('laenge','Gehäuse Länge',5,200);nf('breite','Gehäuse Breite',5,200);nf('hoehe','Gehäuse Höhe',5,200);nf('trommel','Trommel-Ø (0 = Hebelarm)',0,80,0.5,'mm');if(!(+p.trommel>0))nf('arm','Hebelarm (Drehpunkt bis Loch)',3,250);box.append(note('Der Hebelarm zeigt bei 0° zur Seite. Setz den Anker unten auf die Armlänge, damit Stange oder Seil am Loch hängen.'));break;
-  case 'segel':nf('vorliek','Vorliek (am Mast)',50,Math.round(L*2.5));nf('unterliek','Unterliek (am Baum)',20,Math.round(L));nf('kopf','Kopfbreite (ohne Gaffel)',0,Math.round(L*0.3));nf('gaffel','Gaffel-Länge (0 = keine)',0,Math.round(L*1.2));nf('gaffelWinkel','Gaffel-Winkel zum Mast',0,90,0.5,'°');nf('rundung','Achterliek-Rundung',0,Math.round(L*0.3));nf('fall','Mastfall nach achtern',-15,30,0.5,'°');nf('woelbung','Wölbung',0,20,0.5,'%');
+  case 'segel':if(p.rah){const mx=Math.round(L*1.5);nf('vorliek','Höhe des Segels',50,Math.round(L*2.5));nf('kopf','Breite oben an der Rah',20,mx);nf('unterliek','Breite unten',20,mx);nf('woelbung','Bauch',0,20,0.5,'%');
+    box.append(note('Segelfläche: '+area(sailArea(p))),check(p,'tuch','Gewebtes Tuch (ohne Latten)',g,i),(()=>{const o={n:p.bahnen?+p.bahnen.n:0};const f=num(o,'n','Farbige Bahnen (Anzahl gesamt, 0 = keine)',0,40,1,'',g,i+'-bn',()=>{});f.addEventListener('input',()=>{if(+o.n>1)p.bahnen={n:+o.n,farbe:(p.bahnen||{}).farbe||'#8f2a1c'};else delete p.bahnen;changed('geo');});return f;})(),sub('Rautenbänder'));const an={an:!!(p.rauten&&+p.rauten.weite>0)};
+    box.append(check(an,'an','Aufgenähte Bänder in Rauten',g,i,()=>{if(an.an)p.rauten=Object.assign({weite:Math.round((+p.kopf||1000)/9),breite:Math.max(5,Math.round((+p.kopf||1000)/110)),farbe:'#8f2a1c'},p.rautenAlt||{});else{p.rautenAlt=p.rauten;delete p.rauten;}changed('geo');renderWin();}));
+    if(p.rauten){const zr=p.rauten;box.append(num(zr,'weite','Abstand der Kreuzungen',20,Math.round(L*0.5),5,'mm',g,i+'-ra'),num(zr,'breite','Breite der Bänder',2,Math.round(L*0.05),1,'mm',g,i+'-ra'));const c=el('input',{type:'color',id:'ra-f',value:zr.farbe||'#8f2a1c'});c.addEventListener('input',()=>{zr.farbe=c.value;changed('geo');});box.append(el('div',{class:'fld2'},el('label',{for:'ra-f',text:'Farbe der Bänder'}),el('div',null,c)),note('Die Bänder liegen schräg zum Faden, wo Gewebe sonst nachgibt. Das Tuch wölbt sich nur noch zwischen ihnen.'));}break;}
+   nf('vorliek','Vorliek (am Mast)',50,Math.round(L*2.5));nf('unterliek','Unterliek (am Baum)',20,Math.round(L));nf('kopf','Kopfbreite (ohne Gaffel)',0,Math.round(L*0.3));nf('gaffel','Gaffel-Länge (0 = keine)',0,Math.round(L*1.2));nf('gaffelWinkel','Gaffel-Winkel zum Mast',0,90,0.5,'°');nf('rundung','Achterliek-Rundung',0,Math.round(L*0.3));nf('fall','Mastfall nach achtern',-15,30,0.5,'°');nf('woelbung','Wölbung',0,20,0.5,'%');
    box.append(check(p,'baum','Mit Baum',g,i),note('Segelfläche: '+area(sailArea(p))));segelDesignBereich(box,p,i);break;
   case 'kiel':nf('breite','Breite',5,Math.round(L*0.1));nf('hoehe','Höhe unter dem Rumpf (Mitte)',0,Math.round(L*0.2));nf('hoeheSteven','Stärke am Vorsteven',0,Math.round(L*0.2));nf('hoeheHeck','Höhe am Heck',0,Math.round(L*0.2));box.append(note('Folgt automatisch der Kiellinie vom Heck bis hinauf zum Vorsteven.'));break;
   case 'fuehler':nf('laenge','Länge',20,Math.round(L));box.append(check(p,'auto','Schleift automatisch auf dem Wasser',d,i,()=>renderWin()));break;
@@ -3848,7 +3883,7 @@ function renderProjekt(box){const i='prj';
  notizBereich(box);
  neuesProjektBereich(box);
  box.append(sub('Vorlage ins aktuelle Projekt laden'),note('Ersetzt den Inhalt des aktuellen Projekts. Mit ↶ kommst du zurück. Für ein zusätzliches Projekt lieber „Neues Projekt“ oben.'),el('div',{class:'row'},
-  twoStep('Marblehead','Ersetzen?',()=>loadTpl('marblehead')),twoStep('Foiling Moth','Ersetzen?',()=>loadTpl('moth')),twoStep('Motordingi 401','Ersetzen?',()=>loadTpl('motordingi')),twoStep('Kutter K6','Ersetzen?',()=>loadTpl('k6')),twoStep('ZK 10','Ersetzen?',()=>loadTpl('zk10')),twoStep('ZK 10 GFK','Ersetzen?',()=>loadTpl('zk10gfk')),twoStep('Ixylon','Ersetzen?',()=>loadTpl('ixylon')),twoStep('Gorch Fock','Ersetzen?',()=>loadTpl('gorchfock')),twoStep('IMOCA 60','Ersetzen?',()=>loadTpl('imoca')),twoStep('Skua V1','Ersetzen?',()=>loadTpl('topcatk2')),twoStep('Saildrone RC','Ersetzen?',()=>loadTpl('saildrone')),twoStep('Nur Rumpf','Ersetzen?',()=>loadTpl('leer'))));
+  twoStep('Marblehead','Ersetzen?',()=>loadTpl('marblehead')),twoStep('Foiling Moth','Ersetzen?',()=>loadTpl('moth')),twoStep('Motordingi 401','Ersetzen?',()=>loadTpl('motordingi')),twoStep('Kutter K6','Ersetzen?',()=>loadTpl('k6')),twoStep('ZK 10','Ersetzen?',()=>loadTpl('zk10')),twoStep('ZK 10 GFK','Ersetzen?',()=>loadTpl('zk10gfk')),twoStep('Ixylon','Ersetzen?',()=>loadTpl('ixylon')),twoStep('Gorch Fock','Ersetzen?',()=>loadTpl('gorchfock')),twoStep('IMOCA 60','Ersetzen?',()=>loadTpl('imoca')),twoStep('Skua V1','Ersetzen?',()=>loadTpl('topcatk2')),twoStep('Saildrone RC','Ersetzen?',()=>loadTpl('saildrone')),twoStep('Nur Rumpf','Ersetzen?',()=>loadTpl('leer'))),sub('Wikingerschiffe'),el('div',{class:'row'},...Object.keys(SCHIFFE).map(k=>twoStep(SCHIFFE[k].replace(/ \(.*/,''),'Ersetzen?',()=>loadTpl(k)))));
  box.append(sub('Speichern'));
  {box.append(note(P.cloudId?'Dieses Projekt ist '+ortName()+' gespeichert. „Speichern“ oben überschreibt es'+(DB?', auf allen deinen Geräten.':'.'):'Noch nicht gespeichert. „Speichern“ oben legt es '+ortName()+' an.'),
    el('div',{class:'row'},btn('Speichern',()=>speichern(),'pri'),btn('Speichern unter …',fileSaveAs),btn('Als Kopie speichern',()=>{P.name=P.name+' Kopie';cloudSave(true);}),btn('Als Datei (.json)',fileSave)),
@@ -3879,7 +3914,7 @@ function notizBereich(box){const N=Array.isArray(P.notizen)?P.notizen:(P.notizen
   g.append(el('b',{text:nz.titel||('Notiz '+(k+1))}),...(ok?[el('div',{class:'note'},el('a',{href:lk,target:'_blank',rel:'noopener noreferrer',text:lk}))]:[]),ta,txt(nz,'titel','Titel','nz'+k,()=>renderWin()),txt(nz,'link','Link (https://…)','nz'+k,()=>renderWin()),
    el('div',{class:'row'},twoStep('Notiz löschen','Sicher?',()=>{N.splice(k,1);changed('name');renderWin();})));box.append(g);});
  box.append(el('div',{class:'row'},btn('+ Notiz',()=>{N.push({titel:'',link:'',text:''});changed('name');renderWin();})));}
-function loadTpl(k){flush();P=normalize(TEMPLATES[k]());sel=null;commit();needRebuild=true;renderAll();setTimeout(()=>goView('free'),50);}
+async function loadTpl(k){if(!await vorlageBereit(k))return;flush();P=normalize(TEMPLATES[k]());sel=null;commit();needRebuild=true;renderAll();setTimeout(()=>goView('free'),50);}
 
 /* ================= Rechnen: übernommen aus dem NACA Multi-Spanten & Rigg CAD Tool (Python) =================
    Hydrostatik (Verdrängung, Schwimmlage, LCB/VCB, Spantflächenkurve), Lateralplan/Segelschwerpunkt/Vorlauf,
@@ -3955,7 +3990,8 @@ function gzBild(st){const W=320,H=150,px=a=>30+a/120*(W-40),gmax=Math.max(0.5,..
  if(st.avs)sv+='<line x1="'+px(st.avs)+'" y1="10" x2="'+px(st.avs)+'" y2="'+(H-10)+'" stroke="#e05a4a" stroke-dasharray="3 3"/>';
  const d=el('div');d.innerHTML=sv+'</svg>';return d;}
 /* ---- Lateralplan, Segelschwerpunkt, Vorlauf ---- */
-function segelPoly(p){const f=p.fall*DEG,cf=Math.cos(f),sf=Math.sin(f),loc=[];let pts;
+function segelPoly(p){if(p.rah){/* Rahsegel steht quer am Mast: Schwerpunkt auf der Mastlinie, Höhe des Trapezes */const F=+p.unterliek||0,K=+p.kopf||F,H=+p.vorliek||0,A=(F+K)/2*H;return A>0?{A,x:+p.x,y:(+p.y)+H/3*(F+2*K)/(F+K)}:null;}
+ const f=p.fall*DEG,cf=Math.cos(f),sf=Math.sin(f),loc=[];let pts;
  if(+p.gaffel>0){const {T,C,Th,Pk}=gaffPts(p);pts=[T,C,Pk,Th];}else{pts=[[0,0]];for(let j=0;j<=20;j++){const v=j/20,ch=sailChord(p,v);pts.push([p.vorliek*v+ch*sf,ch*cf]);}pts.push([p.vorliek,0]);}
  for(const [y,z] of pts)loc.push([y*sf+z*cf,y*cf-z*sf]); // gekippter Rahmen → Welt: [längs nach achtern, hoch]
  let A=0,cx=0,cy=0;for(let i=0;i<loc.length;i++){const a=loc[i],b=loc[(i+1)%loc.length],cr=a[0]*b[1]-b[0]*a[1];A+=cr;cx+=(a[0]+b[0])*cr;cy+=(a[1]+b[1])*cr;}
@@ -4367,7 +4403,8 @@ function planRumpf(){const L=P.rumpf.L,li=rumpfStationenListe(),seiten=[];
   plT(pl,0,Ys+bu+14,o.name+' · X='+Math.round(o.x)+' mm ab Bug'+(o.w?' · Neigung '+fmtN(o.w,1)+'°':''),{z:8,b:true,a:'center'});
   plT(pl,0,Yk-14,'blau gestrichelt = Wasserlinie · grün = Deckkontur · grau = Mittellinie',{z:6,c:'#555555',a:'center',leg:true});seiten.push(pl);}
  return seiten;}
-function segelWelt(p){const f=p.fall*DEG,cf=Math.cos(f),sf=Math.sin(f);let pts;
+function segelWelt(p){if(p.rah){/* Seitenriss: gebrasst sieht man die Breite schräg, sonst nur den Bauch */const F=+p.unterliek||0,K=+p.kopf||F,H=+p.vorliek||0,si=Math.abs(Math.sin((ANG&&ANG[p.id]||0)*DEG)),b=(+p.woelbung||6)/100*Math.min(F,H)*0.55;return [[p.x-F/2*si,p.y],[p.x+F/2*si,p.y],[p.x+K/2*si,p.y+H],[p.x-K/2*si,p.y+H],[p.x-(F+K)/4*si-b,p.y+H*0.45]];}
+ const f=p.fall*DEG,cf=Math.cos(f),sf=Math.sin(f);let pts;
  if(+p.gaffel>0){const {T,C,Th,Pk}=gaffPts(p);pts=[T,C,Pk,Th];}else{pts=[[0,0]];for(let j=0;j<=20;j++){const v=j/20,ch=sailChord(p,v);pts.push([p.vorliek*v+ch*sf,ch*cf]);}pts.push([p.vorliek,0]);}
  return pts.map(([y,z])=>[p.x+y*sf+z*cf,p.y+y*cf-z*sf]);}
 function planSeitenriss(E){const pl=Plan(),L=P.rumpf.L,n=100,deck=[],kiel=[];for(let i=0;i<=n;i++){const u=i/n,d=hdims(u);deck.push([u*L,d.Ys*1000]);kiel.push([u*L,d.Yk*1000]);}
@@ -5219,8 +5256,8 @@ function rcVorlage(k){const V=RC_VORLAGEN[k],R=P.rumpf,L=R.L,r=v=>Math.round(v*1
  auswahlSetzen(neu.map(t=>t.id));return neu[neu.length-1]||null;}
 
 /* ================= Projekte anlegen, sichern, auf andere Geräte bringen ================= */
-const VORLAGEN_NAMEN={marblehead:'Marblehead',moth:'Foiling Moth',k6:'Kutter K6',zk10:'ZK 10',zk10gfk:'ZK 10 GFK (Seesport Leipzig)',ixylon:'Ixylon (Segeljolle)',gorchfock:'Gorch Fock (Bark)',imoca:'IMOCA 60 (Hochsee-Foiler)',motordingi:'Motordingi Typ 401',topcatk2:'Skua V1 (Katamaran)',saildrone:'Saildrone RC (Wing-Sail-Drohne)',leer:'Nur Rumpf (leer)',scan:'Rundum-Scan (leer, baut sich beim Scannen auf)'};
-async function neuesProjekt(name,vorlage,vorherSichern){flush();if(vorherSichern)await cloudSave(false);
+const VORLAGEN_NAMEN={marblehead:'Marblehead',moth:'Foiling Moth',k6:'Kutter K6',zk10:'ZK 10',zk10gfk:'ZK 10 GFK (Seesport Leipzig)',ixylon:'Ixylon (Segeljolle)',gorchfock:'Gorch Fock (Bark)',imoca:'IMOCA 60 (Hochsee-Foiler)',motordingi:'Motordingi Typ 401',topcatk2:'Skua V1 (Katamaran)',saildrone:'Saildrone RC (Wing-Sail-Drohne)',...SCHIFFE,leer:'Nur Rumpf (leer)',scan:'Rundum-Scan (leer, baut sich beim Scannen auf)'};
+async function neuesProjekt(name,vorlage,vorherSichern){if(!await vorlageBereit(vorlage))return;flush();if(vorherSichern)await cloudSave(false);
  P=normalize(TEMPLATES[vorlage]());P.name=String(name||'').trim()||'Neues Projekt';delete P.cloudId;sel=null;auswahl=new Set();commit();needRebuild=true;renderAll();setTimeout(()=>goView('free'),50);
  await cloudSave(true);tab=vorlage==='scan'?'scan':'projekt';renderWin();if(vorlage==='scan')toast('Leeres Projekt – im Tab Scan eine Scan-Art wählen');}
 function neuesProjektBereich(box){const v={n:'',t:'marblehead',s:true};

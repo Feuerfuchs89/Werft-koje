@@ -3,6 +3,7 @@ WERFTKOJE – Boots-CAD
 
 Inhalt (alles in einer Ebene, keine Unterordner):
   index.html              die App
+  schiff-….js             sechs Wikingerschiffe (werden erst beim Auswählen geladen)
   manifest.webmanifest    App-Beschreibung für "Zum Startbildschirm hinzufügen"
   sw.js                   Offline-Speicher
   icon-*.png, apple-touch-icon.png, favicon-32.png   App-Icons
@@ -382,3 +383,18 @@ Markenbogen (Marken-Scan)
 - Auf dem Bogen sind beide Mittenabstände als rote Lehre in Originalgröße abgebildet (mit Mittelstrich).
 - PDF: Zeilenabstand nach Kantenmarken korrigiert (Beschriftungen überlappten die nächste Reihe).
 
+=== Version 55 ===
+- Neu: sechs Wikingerschiffe aus dem Spiel „Birka“ (Projekt -> Neues Projekt oder Projekt -> Wikingerschiffe):
+  Gokstadschiff, Skuldelev 1, 3, 5 und 6 und die Gokstad-Færing. Jedes liegt als eigene Datei schiff-….js neben
+  index.html und wird erst beim Auswählen geladen. Beim ersten Mal braucht es Internet, danach geht es offline.
+- Aufbau: glatter Rumpf als Aufmaß mit 29 bis 39 Stationen (daraus rechnen Schwimmlage, Stabilität, Spanten und Pläne),
+  darüber die Klinkerhaut mit überlappenden Gängen, Spanten, Biti, Kielschwein, Decksplanken und Bänke als Netzteile.
+  Mast, Rah, Segel, Stage, Wanten, Schoten und Brassen sind normale Teile. Regler „Seitenruder“ und „Brassen“.
+- Die glatte Fläche ist ausgeblendet (Rumpf -> „Glatte Rumpffläche ausblenden“). Wer die Linien ändert, blendet sie ein:
+  Die Planken sind ein Netz und gehen nicht mit.
+- Gokstad und Færing sind nach den Rissen in Werner Dammanns Buch ausgemessen, die Skuldelev-Schiffe nach den Hauptmaßen
+  des Museums in Roskilde geformt. Was ergänzt ist, steht je Schiff unter Projekt -> „Notizen & Quellen“.
+- „Ballast, Ladung und Mannschaft“ füllt jedes Schiff auf einen angenommenen Tiefgang auf. Zum Rechnen anpassen.
+- Neu für Rahsegel: Rautenbänder (Abstand, Breite, Farbe), farbige Tuchbahnen und „Gewebtes Tuch (ohne Latten)“.
+- Behoben: Segelschwerpunkt und Seitenriss rechneten Rahsegel, als stünden sie längs (auch bei der Gorch Fock).
+- Offline-Speicher auf werftkoje-v74 hochgezählt: Seite schließen und zweimal neu öffnen, wenn noch der alte Stand erscheint.
