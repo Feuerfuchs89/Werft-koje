@@ -398,3 +398,16 @@ Markenbogen (Marken-Scan)
 - Neu für Rahsegel: Rautenbänder (Abstand, Breite, Farbe), farbige Tuchbahnen und „Gewebtes Tuch (ohne Latten)“.
 - Behoben: Segelschwerpunkt und Seitenriss rechneten Rahsegel, als stünden sie längs (auch bei der Gorch Fock).
 - Offline-Speicher auf werftkoje-v74 hochgezählt: Seite schließen und zweimal neu öffnen, wenn noch der alte Stand erscheint.
+
+- Neu: ZK 10 komplett ersetzt. Es gibt zwei Vorlagen: „ZK 10 GFK „Hexe“ K 89“ (Alumasten, Beschriftung) und „ZK 10“
+  (werftweiß, Holzspieren). Beide liegen als eigene Dateien schiff-zk10gfk.js und schiff-zk10.js neben index.html.
+- Rumpf nach Vereins-Aufmaß und Klassenvorschrift 2024, Kiel, Balkweger, Boden und Duchten nach KV-ZK10-005,
+  Schwert nach KV-ZK10-004, Ruder nach KV-ZK10-003, Spieren nach KV-ZK10-001, Riemen nach 160.75.5:00-0/4.218.
+  Dazu Rundselguss, Stemmleisten, Selbstholewinsch, Traveller, Klemmen, sechs Wanten und Fallen.
+- 31 Stationen als Aufmaß rechnen Schwimmlage, Stabilität, Spanten und Pläne. Die sichtbare Außenhaut und die Einbauten
+  sind Netzteile und gehen nicht mit, wenn du die Linien änderst (Rumpf -> „Glatte Rumpffläche ausblenden“).
+- Regler: Ruder, Großschot, Besanschot, Fockschot, Schwert aufholen. Die Genua ist angelegt und ausgeblendet.
+- Segel: neues Feld „steig“ (Schothorn höher oder tiefer als der Hals), der Baum steigt mit. Farbe der Spieren je Segel.
+- Eigene gespeicherte ZK-10-Projekte bleiben, wie sie sind. Im Tab Rumpf lässt sich dort das neue Modell laden.
+- „Hexe“: Unterwasserschiff anthrazit, Ruderblatt Mahagoni. Duchten, Tisch, Pinne und Ruderblatt mit Holzmaserung.
+- Offline-Speicher auf werftkoje-v76 hochgezählt.
