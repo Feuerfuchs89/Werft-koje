@@ -1397,7 +1397,9 @@ const TEMPLATES={
 const KUTTER={zk10gfk:'ZK 10 GFK „Hexe“ K 89 (Seesport Leipzig)',zk10:'ZK 10 (werftweiß, Holzspieren)'};
 /* Wikingerschiffe: große Vorlagen liegen als eigene Dateien neben der App (schiff-….js) und werden erst beim Auswählen geladen */
 const SCHIFFE={gokstad:'Gokstadschiff',skuld1:'Skuldelev 1 (Hochseehändler)',skuld3:'Skuldelev 3 (Küstenhändler)',skuld5:'Skuldelev 5 (Langschiff)',skuld6:'Skuldelev 6 (Fischerboot)',faering:'Gokstad-Færing'};
-const NACHLADEN={...KUTTER,...SCHIFFE};
+/* Neue IMOCA als eigenes Projekt; die erste IMOCA-Vorlage bleibt, wie sie ist */
+const RENNER={imoca2:'IMOCA 60 – Bauform 2022 (Löffelbug, C-Foils)'};
+const NACHLADEN={...KUTTER,...RENNER,...SCHIFFE};
 for(const k in NACHLADEN)TEMPLATES[k]=()=>JSON.parse(window.WK_SCHIFFE[k]);
 function vorlageBereit(k){if(!NACHLADEN[k]||(window.WK_SCHIFFE&&window.WK_SCHIFFE[k]))return Promise.resolve(true);toast(NACHLADEN[k]+' wird geladen …');
  return new Promise(ok=>{const s=document.createElement('script');s.src='schiff-'+k+'.js';s.onload=()=>ok(!!(window.WK_SCHIFFE&&window.WK_SCHIFFE[k]));s.onerror=()=>{s.remove();ok(false);};document.head.append(s);}).then(ok=>{if(!ok)toast('Datei schiff-'+k+'.js nicht gefunden – sie muss neben index.html liegen (beim ersten Mal mit Internet öffnen)');return ok;});}
@@ -3879,7 +3881,7 @@ function renderProjekt(box){const i='prj';
  notizBereich(box);
  neuesProjektBereich(box);
  box.append(sub('Vorlage ins aktuelle Projekt laden'),note('Ersetzt den Inhalt des aktuellen Projekts. Mit ↶ kommst du zurück. Für ein zusätzliches Projekt lieber „Neues Projekt“ oben.'),el('div',{class:'row'},
-  twoStep('Marblehead','Ersetzen?',()=>loadTpl('marblehead')),twoStep('Foiling Moth','Ersetzen?',()=>loadTpl('moth')),twoStep('Motordingi 401','Ersetzen?',()=>loadTpl('motordingi')),twoStep('Kutter K6','Ersetzen?',()=>loadTpl('k6')),twoStep('ZK 10','Ersetzen?',()=>loadTpl('zk10')),twoStep('ZK 10 GFK „Hexe“','Ersetzen?',()=>loadTpl('zk10gfk')),twoStep('Ixylon','Ersetzen?',()=>loadTpl('ixylon')),twoStep('Gorch Fock','Ersetzen?',()=>loadTpl('gorchfock')),twoStep('IMOCA 60','Ersetzen?',()=>loadTpl('imoca')),twoStep('Skua V1','Ersetzen?',()=>loadTpl('topcatk2')),twoStep('Saildrone RC','Ersetzen?',()=>loadTpl('saildrone')),twoStep('Nur Rumpf','Ersetzen?',()=>loadTpl('leer'))),sub('Wikingerschiffe'),el('div',{class:'row'},...Object.keys(SCHIFFE).map(k=>twoStep(SCHIFFE[k].replace(/ \(.*/,''),'Ersetzen?',()=>loadTpl(k)))));
+  twoStep('Marblehead','Ersetzen?',()=>loadTpl('marblehead')),twoStep('Foiling Moth','Ersetzen?',()=>loadTpl('moth')),twoStep('Motordingi 401','Ersetzen?',()=>loadTpl('motordingi')),twoStep('Kutter K6','Ersetzen?',()=>loadTpl('k6')),twoStep('ZK 10','Ersetzen?',()=>loadTpl('zk10')),twoStep('ZK 10 GFK „Hexe“','Ersetzen?',()=>loadTpl('zk10gfk')),twoStep('Ixylon','Ersetzen?',()=>loadTpl('ixylon')),twoStep('Gorch Fock','Ersetzen?',()=>loadTpl('gorchfock')),twoStep('IMOCA 60','Ersetzen?',()=>loadTpl('imoca')),twoStep('IMOCA 2022','Ersetzen?',()=>loadTpl('imoca2')),twoStep('Skua V1','Ersetzen?',()=>loadTpl('topcatk2')),twoStep('Saildrone RC','Ersetzen?',()=>loadTpl('saildrone')),twoStep('Nur Rumpf','Ersetzen?',()=>loadTpl('leer'))),sub('Wikingerschiffe'),el('div',{class:'row'},...Object.keys(SCHIFFE).map(k=>twoStep(SCHIFFE[k].replace(/ \(.*/,''),'Ersetzen?',()=>loadTpl(k)))));
  box.append(sub('Speichern'));
  {box.append(note(P.cloudId?'Dieses Projekt ist '+ortName()+' gespeichert. „Speichern“ oben überschreibt es'+(DB?', auf allen deinen Geräten.':'.'):'Noch nicht gespeichert. „Speichern“ oben legt es '+ortName()+' an.'),
    el('div',{class:'row'},btn('Speichern',()=>speichern(),'pri'),btn('Speichern unter …',fileSaveAs),btn('Als Kopie speichern',()=>{P.name=P.name+' Kopie';cloudSave(true);}),btn('Als Datei (.json)',fileSave)),
@@ -5252,7 +5254,7 @@ function rcVorlage(k){const V=RC_VORLAGEN[k],R=P.rumpf,L=R.L,r=v=>Math.round(v*1
  auswahlSetzen(neu.map(t=>t.id));return neu[neu.length-1]||null;}
 
 /* ================= Projekte anlegen, sichern, auf andere Geräte bringen ================= */
-const VORLAGEN_NAMEN={marblehead:'Marblehead',moth:'Foiling Moth',k6:'Kutter K6',...KUTTER,ixylon:'Ixylon (Segeljolle)',gorchfock:'Gorch Fock (Bark)',imoca:'IMOCA 60 (Hochsee-Foiler)',motordingi:'Motordingi Typ 401',topcatk2:'Skua V1 (Katamaran)',saildrone:'Saildrone RC (Wing-Sail-Drohne)',...SCHIFFE,leer:'Nur Rumpf (leer)',scan:'Rundum-Scan (leer, baut sich beim Scannen auf)'};
+const VORLAGEN_NAMEN={marblehead:'Marblehead',moth:'Foiling Moth',k6:'Kutter K6',...KUTTER,ixylon:'Ixylon (Segeljolle)',gorchfock:'Gorch Fock (Bark)',imoca:'IMOCA 60 (Hochsee-Foiler)',...RENNER,motordingi:'Motordingi Typ 401',topcatk2:'Skua V1 (Katamaran)',saildrone:'Saildrone RC (Wing-Sail-Drohne)',...SCHIFFE,leer:'Nur Rumpf (leer)',scan:'Rundum-Scan (leer, baut sich beim Scannen auf)'};
 async function neuesProjekt(name,vorlage,vorherSichern){if(!await vorlageBereit(vorlage))return;flush();if(vorherSichern)await cloudSave(false);
  P=normalize(TEMPLATES[vorlage]());P.name=String(name||'').trim()||'Neues Projekt';delete P.cloudId;sel=null;auswahl=new Set();commit();needRebuild=true;renderAll();setTimeout(()=>goView('free'),50);
  await cloudSave(true);tab=vorlage==='scan'?'scan':'projekt';renderWin();if(vorlage==='scan')toast('Leeres Projekt – im Tab Scan eine Scan-Art wählen');}
