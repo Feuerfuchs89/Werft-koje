@@ -1399,7 +1399,9 @@ const KUTTER={zk10gfk:'ZK 10 GFK „Hexe“ K 89 (Seesport Leipzig)',zk10:'ZK 10
 const SCHIFFE={gokstad:'Gokstadschiff',skuld1:'Skuldelev 1 (Hochseehändler)',skuld3:'Skuldelev 3 (Küstenhändler)',skuld5:'Skuldelev 5 (Langschiff)',skuld6:'Skuldelev 6 (Fischerboot)',faering:'Gokstad-Færing'};
 /* Neue IMOCA als eigenes Projekt; die erste IMOCA-Vorlage bleibt, wie sie ist */
 const RENNER={imoca2:'IMOCA 60 – Bauform 2022 (Löffelbug, C-Foils)'};
-const NACHLADEN={...KUTTER,...RENNER,...SCHIFFE};
+/* Motorboote nach Werftplänen der Yachtwerft Berlin, eigene Dateien neben der App */
+const MOTORBOOTE={achim401:'Motordingi „Achim“ (nach Generalplan)',kranich:'MAB 12 „Kranich“ (Dessau)',kormoran:'MAB 12 „Kormoran“ (Dessau)'};
+const NACHLADEN={...KUTTER,...RENNER,...MOTORBOOTE,...SCHIFFE};
 for(const k in NACHLADEN)TEMPLATES[k]=()=>JSON.parse(window.WK_SCHIFFE[k]);
 function vorlageBereit(k){if(!NACHLADEN[k]||(window.WK_SCHIFFE&&window.WK_SCHIFFE[k]))return Promise.resolve(true);toast(NACHLADEN[k]+' wird geladen …');
  return new Promise(ok=>{const s=document.createElement('script');s.src='schiff-'+k+'.js';s.onload=()=>ok(!!(window.WK_SCHIFFE&&window.WK_SCHIFFE[k]));s.onerror=()=>{s.remove();ok(false);};document.head.append(s);}).then(ok=>{if(!ok)toast('Datei schiff-'+k+'.js nicht gefunden – sie muss neben index.html liegen (beim ersten Mal mit Internet öffnen)');return ok;});}
@@ -1838,7 +1840,7 @@ function buildPart(p){const g=new THREE.Group(),rot=new THREE.Group();g.add(rot)
  switch(p.typ){
   case 'profil':put(profilGeo(p));if(p.kasten&&+p.kasten.hoehe>0&&+p.kasten.laenge>0&&p.lage!=='waagerecht')put(kastenGeo(p),mat('#8f99a1'));break;
   case 'bombe':put(bombeGeo(p));break;
-  case 'netz':{const ng=netzGeo(p);if(ng)put(ng);break;}
+  case 'netz':{const ng=netzGeo(p);if(ng)put(ng,p.glas?glasMat:null);break;}
   case 'rohr':put(rohrGeo(p,V(0,0,0),posOf(p.x2,p.y2,p.s2).sub(piv)));break;
   case 'aufbau':piv=posOf(p.x,deckY(p.x,+p.s||0),+p.s||0);put(aufbauGeo(p,piv));break;
   case 'ausschnitt':{piv=V(0,0,0);const k=katH()/1000;for(const G of ausGeos(p)){const m=G.deckel?(p.ort==='seite'?glasMat:mat(p.farbe)):null;if(k>0){const g2=G.g.clone();G.g.translate(k,0,0);g2.scale(-1,1,1);g2.translate(-k,0,0);put(g2,m);}put(G.g,m);}break;}
@@ -3881,7 +3883,7 @@ function renderProjekt(box){const i='prj';
  notizBereich(box);
  neuesProjektBereich(box);
  box.append(sub('Vorlage ins aktuelle Projekt laden'),note('Ersetzt den Inhalt des aktuellen Projekts. Mit ↶ kommst du zurück. Für ein zusätzliches Projekt lieber „Neues Projekt“ oben.'),el('div',{class:'row'},
-  twoStep('Marblehead','Ersetzen?',()=>loadTpl('marblehead')),twoStep('Foiling Moth','Ersetzen?',()=>loadTpl('moth')),twoStep('Motordingi 401','Ersetzen?',()=>loadTpl('motordingi')),twoStep('Kutter K6','Ersetzen?',()=>loadTpl('k6')),twoStep('ZK 10','Ersetzen?',()=>loadTpl('zk10')),twoStep('ZK 10 GFK „Hexe“','Ersetzen?',()=>loadTpl('zk10gfk')),twoStep('Ixylon','Ersetzen?',()=>loadTpl('ixylon')),twoStep('Gorch Fock','Ersetzen?',()=>loadTpl('gorchfock')),twoStep('IMOCA 60','Ersetzen?',()=>loadTpl('imoca')),twoStep('IMOCA 2022','Ersetzen?',()=>loadTpl('imoca2')),twoStep('Skua V1','Ersetzen?',()=>loadTpl('topcatk2')),twoStep('Saildrone RC','Ersetzen?',()=>loadTpl('saildrone')),twoStep('Nur Rumpf','Ersetzen?',()=>loadTpl('leer'))),sub('Wikingerschiffe'),el('div',{class:'row'},...Object.keys(SCHIFFE).map(k=>twoStep(SCHIFFE[k].replace(/ \(.*/,''),'Ersetzen?',()=>loadTpl(k)))));
+  twoStep('Marblehead','Ersetzen?',()=>loadTpl('marblehead')),twoStep('Foiling Moth','Ersetzen?',()=>loadTpl('moth')),twoStep('Motordingi 401','Ersetzen?',()=>loadTpl('motordingi')),twoStep('Kutter K6','Ersetzen?',()=>loadTpl('k6')),twoStep('ZK 10','Ersetzen?',()=>loadTpl('zk10')),twoStep('ZK 10 GFK „Hexe“','Ersetzen?',()=>loadTpl('zk10gfk')),twoStep('Ixylon','Ersetzen?',()=>loadTpl('ixylon')),twoStep('Gorch Fock','Ersetzen?',()=>loadTpl('gorchfock')),twoStep('IMOCA 60','Ersetzen?',()=>loadTpl('imoca')),twoStep('IMOCA 2022','Ersetzen?',()=>loadTpl('imoca2')),twoStep('Achim (Generalplan)','Ersetzen?',()=>loadTpl('achim401')),twoStep('MAB 12 Kranich','Ersetzen?',()=>loadTpl('kranich')),twoStep('MAB 12 Kormoran','Ersetzen?',()=>loadTpl('kormoran')),twoStep('Skua V1','Ersetzen?',()=>loadTpl('topcatk2')),twoStep('Saildrone RC','Ersetzen?',()=>loadTpl('saildrone')),twoStep('Nur Rumpf','Ersetzen?',()=>loadTpl('leer'))),sub('Wikingerschiffe'),el('div',{class:'row'},...Object.keys(SCHIFFE).map(k=>twoStep(SCHIFFE[k].replace(/ \(.*/,''),'Ersetzen?',()=>loadTpl(k)))));
  box.append(sub('Speichern'));
  {box.append(note(P.cloudId?'Dieses Projekt ist '+ortName()+' gespeichert. „Speichern“ oben überschreibt es'+(DB?', auf allen deinen Geräten.':'.'):'Noch nicht gespeichert. „Speichern“ oben legt es '+ortName()+' an.'),
    el('div',{class:'row'},btn('Speichern',()=>speichern(),'pri'),btn('Speichern unter …',fileSaveAs),btn('Als Kopie speichern',()=>{P.name=P.name+' Kopie';cloudSave(true);}),btn('Als Datei (.json)',fileSave)),
@@ -4746,10 +4748,11 @@ function gitterGeo(Us,Vs,f,holes,flip,innen){const pos=[],idx=[],nv=Vs.length;
    for(const q of teile){const ids=q.map(id);for(let k=1;k<q.length-1;k++)idx.push(ids[0],ids[k],ids[k+1]);}}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;}
 function hullGeo(){hullKey=JSON.stringify(P.rumpf,(k,v)=>k==='aufmass'||k==='schale'||k==='farbe'||k==='farbeUnten'||k==='farbeInnen'||k==='deckFarbe'||k==='masse'?undefined:v);
- const ex=exH(),M=(NB+NT)*2+1,Us=[],Vs=[];for(let i=0;i<=NS;i++)Us.push(i/NS);for(let j=0;j<M;j++)Vs.push(j/(M-1)*2-1);
+ const ex=exH(),M=(NB+NT)*2+1,Us=[],Vs=[];for(const u of deckUs())Us.push(u);for(let j=0;j<M;j++)Vs.push(j/(M-1)*2-1);
  let cu=-1,cf=null;const f=(u,c)=>{if(u!==cu){cu=u;cf=secAt(clamp(u,0,1),hdims(clamp(u,0,1)),ex);}const [x,y]=cf(Math.min(1,Math.abs(c)));return [(c<0?-1:1)*x,y,zOf(u)];};
  return gitterGeo(Us,Vs,f,ausLoecher('seite'),true);}
-const deckUs=()=>{const o=[];for(let i=0;i<=NS;i++)o.push(i/NS);return o;},deckVs=()=>{const o=[];for(let k=0;k<=12;k++)o.push(k/12*2-1);return o;};
+/* stumpfer Bug (rumpf.nase): zusätzliche Stützstellen, damit die Nase rund läuft */
+const deckUs=()=>{const o=[];for(let i=0;i<=NS;i++)o.push(i/NS);if(P.rumpf.nase)for(const u of [0.0004,0.0012,0.0025,0.0045,0.007,0.0098,0.0155,0.021,0.029])o.push(u);return o.sort((a,b)=>a-b);},deckVs=()=>{const o=[];for(let k=0;k<=12;k++)o.push(k/12*2-1);return o;};
 function deckGeo(){let cu=-1,d=null,bu=0;const f=(u,t)=>{if(u!==cu){cu=u;d=hdims(clamp(u,0,1));bu=deckBucht(clamp(u,0,1),d);}return [t*d.B,d.Ys+bu*(1-t*t),zOf(u)];};
  return gitterGeo(deckUs(),deckVs(),f,ausLoecher('deck'),false);}
 /* offenes Heck: Spiegel unter abgesenkten Flächen einkerben */
@@ -5254,7 +5257,7 @@ function rcVorlage(k){const V=RC_VORLAGEN[k],R=P.rumpf,L=R.L,r=v=>Math.round(v*1
  auswahlSetzen(neu.map(t=>t.id));return neu[neu.length-1]||null;}
 
 /* ================= Projekte anlegen, sichern, auf andere Geräte bringen ================= */
-const VORLAGEN_NAMEN={marblehead:'Marblehead',moth:'Foiling Moth',k6:'Kutter K6',...KUTTER,ixylon:'Ixylon (Segeljolle)',gorchfock:'Gorch Fock (Bark)',imoca:'IMOCA 60 (Hochsee-Foiler)',...RENNER,motordingi:'Motordingi Typ 401',topcatk2:'Skua V1 (Katamaran)',saildrone:'Saildrone RC (Wing-Sail-Drohne)',...SCHIFFE,leer:'Nur Rumpf (leer)',scan:'Rundum-Scan (leer, baut sich beim Scannen auf)'};
+const VORLAGEN_NAMEN={marblehead:'Marblehead',moth:'Foiling Moth',k6:'Kutter K6',...KUTTER,ixylon:'Ixylon (Segeljolle)',gorchfock:'Gorch Fock (Bark)',imoca:'IMOCA 60 (Hochsee-Foiler)',...RENNER,motordingi:'Motordingi Typ 401',...MOTORBOOTE,topcatk2:'Skua V1 (Katamaran)',saildrone:'Saildrone RC (Wing-Sail-Drohne)',...SCHIFFE,leer:'Nur Rumpf (leer)',scan:'Rundum-Scan (leer, baut sich beim Scannen auf)'};
 async function neuesProjekt(name,vorlage,vorherSichern){if(!await vorlageBereit(vorlage))return;flush();if(vorherSichern)await cloudSave(false);
  P=normalize(TEMPLATES[vorlage]());P.name=String(name||'').trim()||'Neues Projekt';delete P.cloudId;sel=null;auswahl=new Set();commit();needRebuild=true;renderAll();setTimeout(()=>goView('free'),50);
  await cloudSave(true);tab=vorlage==='scan'?'scan':'projekt';renderWin();if(vorlage==='scan')toast('Leeres Projekt – im Tab Scan eine Scan-Art wählen');}

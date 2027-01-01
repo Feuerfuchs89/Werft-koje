@@ -3,7 +3,7 @@ WERFTKOJE – Boots-CAD
 
 Inhalt (alles in einer Ebene, keine Unterordner):
   index.html              die App
-  schiff-….js             Kutter ZK 10, IMOCA Bauform 2022 und sechs Wikingerschiffe (werden erst beim Auswählen geladen)
+  schiff-….js             Kutter ZK 10, IMOCA Bauform 2022, Motordingi „Achim“ nach Generalplan, MAB 12 „Kranich“ und „Kormoran“ und sechs Wikingerschiffe (werden erst beim Auswählen geladen)
                           Die neue IMOCA (schiff-imoca2.js) ist ein eigenes Projekt, die erste IMOCA bleibt erhalten.
   manifest.webmanifest    App-Beschreibung für "Zum Startbildschirm hinzufügen"
   sw.js                   Offline-Speicher
