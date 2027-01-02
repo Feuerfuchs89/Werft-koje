@@ -3,7 +3,7 @@ WERFTKOJE – Boots-CAD
 
 Inhalt (alles in einer Ebene, keine Unterordner):
   index.html              die App
-  schiff-….js             Kutter ZK 10, IMOCA Bauform 2022, Motordingi „Achim“ nach Generalplan, MAB 12 „Kranich“ und „Kormoran“ und sechs Wikingerschiffe (werden erst beim Auswählen geladen)
+  schiff-….js             Kutter ZK 10, IMOCA Bauform 2022, Motordingi „Achim“ nach Generalplan, MAB 12 „Kranich“ und „Kormoran“ die Boote vom Cospudener See und sechs Wikingerschiffe (werden erst beim Auswählen geladen)
                           Die neue IMOCA (schiff-imoca2.js) ist ein eigenes Projekt, die erste IMOCA bleibt erhalten.
   manifest.webmanifest    App-Beschreibung für "Zum Startbildschirm hinzufügen"
   sw.js                   Offline-Speicher
@@ -412,3 +412,14 @@ Markenbogen (Marken-Scan)
 - Eigene gespeicherte ZK-10-Projekte bleiben, wie sie sind. Im Tab Rumpf lässt sich dort das neue Modell laden.
 - „Hexe“: Unterwasserschiff anthrazit, Ruderblatt Mahagoni. Duchten, Tisch, Pinne und Ruderblatt mit Holzmaserung.
 - Offline-Speicher auf werftkoje-v76 hochgezählt.
+
+=== Version 81 ===
+- Boote aus dem PC-Spiel „Cospudener See“ übernommen (Projekt -> Neues Projekt oder Projekt -> „Boote vom Cospudener See“):
+  Schlauchboot „Knuddel“ 5,90 m, Ruderkutter „Panther“, Ruderboot, Segeljolle, Optimist, Foiling Moth, Ixylon mit Beschlägen,
+  Kutter K 6 und vier Liegeplatzboote (Varianta 65, Dehler 22, Dehler 29, Kielyacht 7,50 m).
+- Ersetzt: „Achim“ (Generalplan) und der Katamaran „Skua V1“ stammen jetzt aus dem Spiel, mit Blöcken, Schlitten, Mastnut,
+  Holmlagern und Laternen. Das Segeldesign der Skua ist geblieben. Eigene gespeicherte Projekte ändern sich nicht.
+- Die ersten Vorlagen von Foiling Moth, Ixylon, K6 und Motordingi 401 bleiben daneben erhalten.
+- Aufbau: Rumpf als Aufmaß (im Tab Linien veränderbar), Segel als Werftkoje-Segel, Beschläge als Netzteile. Ruderteile hängen am
+  Regler „Ruder“, der Baum schwenkt mit dem Großsegel.
+- Offline-Speicher auf werftkoje-v81 hochgezählt.
