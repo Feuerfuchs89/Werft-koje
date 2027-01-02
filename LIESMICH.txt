@@ -423,3 +423,9 @@ Markenbogen (Marken-Scan)
 - Aufbau: Rumpf als Aufmaß (im Tab Linien veränderbar), Segel als Werftkoje-Segel, Beschläge als Netzteile. Ruderteile hängen am
   Regler „Ruder“, der Baum schwenkt mit dem Großsegel.
 - Offline-Speicher auf werftkoje-v81 hochgezählt.
+
+=== Version 82 ===
+- Neu: drei Riemen. ZK 10 lang (3,70 m) und kurz (3,35 m) nach Zeichnung 160.75.5:00-0/4.218, dazu der Riemen vom Ruderboot (2,50 m).
+  Als eigene Projekte (Projekt -> „Riemen“) und als Bauteil für jedes Boot: Tab Teile -> „Neues Teil“ -> Gruppe „Riemen“ ->
+  „Aus Vorlage“. Der Riemen liegt dann quer an Steuerbord. Den Holm drehen schwenkt den ganzen Riemen um die Dolle.
+- Offline-Speicher auf werftkoje-v82 hochgezählt.
